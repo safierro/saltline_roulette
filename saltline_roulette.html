@@ -1,0 +1,3473 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SALTLINE: ROULETTE — Berth 09</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=IBM+Plex+Mono:wght@400;500;600&family=Barlow+Condensed:wght@400;500;600;700&display=swap">
+  <style>
+    /* =========================================================================
+       SALTLINE: ROULETTE — Design Tokens & UI (Port-Authority Industrial Look)
+       ========================================================================= */
+    :root {
+      color-scheme: dark;
+      --ink: #0b0d0f;
+      --ink-2: #14181b;
+      --bone: #e8e4da;
+      --bone-dim: rgba(232, 228, 218, .64);
+      --bone-faint: rgba(232, 228, 218, .22);
+      --signal: #ffb347;
+      --signal-hot: #ffc977;
+      --rust: #d2622a;
+      --steel: #8d9aa3;
+      --alarm: #ff5a40;
+      --live: #ff4838;
+      --blank: #4b8ec4;
+      --line: rgba(232, 228, 218, .2);
+      --plate: rgba(11, 13, 15, .68);
+      --plate-solid: rgba(11, 13, 15, .92);
+      --f-display: 'Big Shoulders Display', 'Impact', 'Arial Narrow', sans-serif;
+      --f-label: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+      --f-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+      --gl: max(16px, env(safe-area-inset-left, 0px));
+      --gr: max(16px, env(safe-area-inset-right, 0px));
+      --shadow: 0 0 2px rgba(0, 0, 0, .8), 0 1px 6px rgba(0, 0, 0, .65);
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: var(--ink);
+      color: var(--bone);
+      overflow: hidden;
+      font-family: var(--f-label);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    #app {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: var(--ink);
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #app *, #app *::before, #app *::after { box-sizing: border-box; }
+
+    #view {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      outline: none;
+      touch-action: none;
+    }
+
+    #ui {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* ---- Boot Screen ---- */
+    #boot {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: var(--ink);
+      transition: opacity .6s ease;
+      z-index: 80;
+      padding: 0 16px;
+    }
+    #boot.done { opacity: 0; pointer-events: none; }
+    .boot-mark {
+      font-family: var(--f-display);
+      font-weight: 900;
+      font-size: clamp(38px, 8.5vw, 88px);
+      letter-spacing: .16em;
+      margin-right: -.16em;
+      color: var(--bone);
+      line-height: 1;
+    }
+    .boot-sub {
+      font-family: var(--f-mono);
+      font-size: 12px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--steel);
+      text-align: center;
+    }
+    .boot-bar {
+      width: min(320px, 72vw);
+      height: 2px;
+      background: #23282c;
+    }
+    .boot-bar i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--signal);
+      transition: width .22s ease;
+    }
+
+    /* ---- Screen FX Overlays (Damage, Defib, Blackout) ---- */
+    #fx-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, transparent 40%, rgba(220, 28, 18, .85) 100%);
+      opacity: 0;
+      transition: opacity .18s ease;
+      z-index: 15;
+    }
+    #fx-flash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: #fff;
+      opacity: 0;
+      transition: opacity .12s ease;
+      z-index: 16;
+    }
+    #fx-blackout {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: #000;
+      opacity: 0;
+      transition: opacity .25s ease;
+      z-index: 17;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    #fx-blackout .ecg-text {
+      font: 600 14px/1 var(--f-mono);
+      letter-spacing: .24em;
+      color: var(--alarm);
+      text-transform: uppercase;
+    }
+
+    /* ---- Menus & Title Screen ---- */
+    .menu {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      color: var(--bone);
+      z-index: 40;
+    }
+    .menu.open { pointer-events: auto; }
+    .menu h1, .menu h2, .menu h3, .menu p, .menu dl, .menu dd, .menu dt { margin: 0; padding: 0; }
+
+    .m-veil {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity .45s ease;
+      background: rgba(6, 8, 10, .68);
+    }
+    .menu.open .m-veil { opacity: 1; }
+    .menu[data-screen="title"] .m-veil {
+      background:
+        linear-gradient(90deg, rgba(6, 8, 10, .88) 0%, rgba(6, 8, 10, .62) 44%, rgba(6, 8, 10, .15) 78%, rgba(6, 8, 10, .35) 100%),
+        linear-gradient(0deg, rgba(6, 8, 10, .82) 0%, rgba(6, 8, 10, 0) 45%);
+    }
+
+    .m-bars i {
+      position: absolute;
+      left: 0; right: 0;
+      height: calc(clamp(12px, 4.5vh, 42px) + var(--sat));
+      background: #000;
+      top: 0;
+      transform: translateY(-101%);
+      transition: transform .65s cubic-bezier(.2, .7, .2, 1);
+    }
+    .m-bars i + i {
+      top: auto; bottom: 0;
+      height: calc(clamp(12px, 4.5vh, 42px) + var(--sab));
+      transform: translateY(101%);
+    }
+    .menu[data-screen="title"] .m-bars i { transform: none; }
+
+    .m-screen { position: absolute; display: none; }
+    .menu[data-screen="title"] .m-title { display: flex; }
+    .menu[data-screen="lobby"] [data-s="lobby"],
+    .menu[data-screen="debrief"] [data-s="debrief"],
+    .menu[data-screen="handoff"] [data-s="handoff"] { display: block; }
+
+    .m-title {
+      inset: 0;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 28px;
+      padding: calc(clamp(12px, 4.5vh, 42px) + var(--sat) + 18px)
+               max(var(--gr), 4.5vw)
+               calc(clamp(12px, 4.5vh, 42px) + var(--sab) + clamp(18px, 4.5vh, 46px))
+               max(var(--gl), 5vw);
+      overflow-y: auto;
+    }
+    .m-title-main { min-width: 0; flex: 1 1 auto; max-width: 680px; }
+    .m-eyebrow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      font: 600 13px/1.2 var(--f-label);
+      letter-spacing: .24em;
+      text-transform: uppercase;
+    }
+    .m-tag {
+      font: 900 15px/1 var(--f-display);
+      letter-spacing: .08em;
+      color: var(--ink);
+      background: var(--signal);
+      padding: 4px 8px 3px;
+    }
+    .m-dim { color: var(--bone-dim); }
+    .m-word {
+      font: 900 clamp(46px, 11vw, 136px)/.84 var(--f-display);
+      letter-spacing: .12em;
+      margin: clamp(8px, 1.8vh, 18px) 0 clamp(10px, 2vh, 20px) -.02em;
+      color: var(--bone);
+      text-shadow: 0 2px 30px rgba(0, 0, 0, .5);
+    }
+    .m-word span { color: var(--signal); }
+    .m-premise {
+      position: relative;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font: 500 clamp(16px, 1.5vw, 20px)/1.35 var(--f-label);
+      letter-spacing: .03em;
+      color: rgba(232, 228, 218, .9);
+      max-width: 44em;
+    }
+    .m-premise::before {
+      content: '';
+      position: absolute;
+      left: 0; top: -2px;
+      width: 72px; height: 3px;
+      background: var(--signal);
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: clamp(14px, 2.5vh, 22px);
+    }
+    .mode-card {
+      text-align: left;
+      background: rgba(11, 13, 15, .72);
+      border: 1px solid rgba(232, 228, 218, .28);
+      border-left: 3px solid var(--steel);
+      padding: 12px 14px;
+      color: var(--bone);
+      cursor: pointer;
+      transition: background .14s, border-color .14s, transform .12s;
+    }
+    .mode-card:hover {
+      background: rgba(232, 228, 218, .12);
+      border-color: var(--bone);
+      border-left-color: var(--signal);
+      transform: translateY(-1px);
+    }
+    .mode-card.featured {
+      border-left-color: var(--signal);
+      background: rgba(255, 179, 71, .1);
+    }
+    .mode-card .mc-k {
+      font: 600 10px/1 var(--f-mono);
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--signal);
+      margin-bottom: 5px;
+    }
+    .mode-card .mc-t {
+      font: 700 22px/1 var(--f-display);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .mode-card .mc-d {
+      font: 400 13px/1.25 var(--f-label);
+      color: var(--bone-dim);
+      margin-top: 4px;
+    }
+
+    .m-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .m-actions.col {
+      flex-direction: column;
+      align-items: stretch;
+      margin-top: 18px;
+    }
+
+    .btn {
+      font: 600 15px/1 var(--f-label);
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--bone);
+      background: rgba(11, 13, 15, .72);
+      border: 1px solid rgba(232, 228, 218, .4);
+      border-radius: 0;
+      min-height: 44px;
+      padding: 2px 20px 0;
+      cursor: pointer;
+      text-align: center;
+      transition: background .12s, border-color .12s, color .12s;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--bone); background: rgba(232, 228, 218, .14); }
+    .btn:active:not(:disabled) { background: rgba(232, 228, 218, .24); }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn.primary {
+      background: var(--signal);
+      border-color: var(--signal);
+      color: var(--ink);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: .24em;
+      min-height: 48px;
+      padding: 2px 28px 0;
+    }
+    .btn.primary:hover:not(:disabled) { background: var(--signal-hot); border-color: var(--signal-hot); }
+    .btn.danger {
+      border-color: var(--alarm);
+      color: var(--alarm);
+    }
+    .btn.danger:hover:not(:disabled) { background: rgba(255, 90, 64, .18); }
+    .btn.small { min-height: 34px; font-size: 12px; padding: 1px 12px 0; letter-spacing: .16em; }
+
+    .m-note {
+      margin-top: 12px;
+      font: 400 11px/1.5 var(--f-mono);
+      letter-spacing: .04em;
+      color: var(--steel);
+    }
+
+    /* ---- Cards (Lobby, Debrief, Handoff) ---- */
+    .m-card {
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(490px, calc(100vw - var(--gl) - var(--gr)));
+      max-height: calc(100vh - 28px - var(--sat) - var(--sab));
+      overflow-y: auto;
+      padding: 24px 24px 22px;
+      background: var(--plate-solid);
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--signal);
+    }
+    .m-card.alarm { border-top-color: var(--alarm); }
+    .m-k {
+      font: 600 11px/1 var(--f-mono);
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      color: var(--steel);
+    }
+    .m-h {
+      font: 900 clamp(34px, 8vw, 52px)/.9 var(--f-display);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin: 8px 0 12px;
+    }
+    .m-card.alarm .m-h { color: var(--alarm); }
+
+    .m-stats > div {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 14px;
+      padding: 8px 0 7px;
+      border-top: 1px solid var(--line);
+    }
+    .m-stats > div:last-child { border-bottom: 1px solid var(--line); }
+    .m-stats dt { font: 500 13px/1 var(--f-label); letter-spacing: .16em; text-transform: uppercase; color: var(--steel); }
+    .m-stats dd { font: 500 15px/1 var(--f-mono); color: var(--bone); }
+
+    /* ---- Lobby Form & Room List ---- */
+    .l-status {
+      display: inline-flex; align-items: center; gap: 7px;
+      font: 500 11px/1 var(--f-mono);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      padding: 5px 8px;
+      border: 1px solid var(--line);
+      margin-bottom: 12px;
+    }
+    .l-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--steel); }
+    .l-status.ok i { background: #52e082; box-shadow: 0 0 6px #52e082; }
+    .l-status.err i { background: var(--alarm); }
+
+    .l-field { display: grid; gap: 6px; margin-bottom: 12px; }
+    .l-field label { font: 600 12px/1 var(--f-label); letter-spacing: .2em; text-transform: uppercase; color: var(--steel); }
+    .l-input-row { display: flex; gap: 8px; }
+    .l-input {
+      flex: 1 1 auto; min-width: 0;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid rgba(232, 228, 218, .35);
+      color: var(--bone);
+      font: 500 15px/1 var(--f-mono);
+      padding: 10px 12px;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      outline: none;
+    }
+    .l-input:focus { border-color: var(--signal); }
+
+    .l-code-box {
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(255, 179, 71, .08);
+      border: 1px solid var(--signal);
+      padding: 10px 14px;
+      margin: 10px 0 14px;
+    }
+    .l-code-box b {
+      font: 900 32px/1 var(--f-display);
+      letter-spacing: .2em;
+      color: var(--signal);
+    }
+    .l-roster {
+      display: grid; gap: 6px;
+      margin: 10px 0 14px;
+    }
+    .l-seat {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, .04);
+      border: 1px solid var(--line);
+      font: 500 14px/1 var(--f-mono);
+    }
+    .l-seat.ready { border-left: 3px solid #52e082; }
+    .l-seat .tag { font-size: 10px; letter-spacing: .14em; color: var(--signal); text-transform: uppercase; }
+    .l-rooms {
+      max-height: 130px; overflow-y: auto;
+      display: grid; gap: 6px; margin-top: 8px;
+    }
+    .l-room-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px;
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--line);
+      font: 400 12px/1 var(--f-mono);
+    }
+
+    /* ---- Settings / Guide Drawer (.panel) ---- */
+    .panel {
+      position: absolute;
+      top: 0; right: 0; bottom: 0;
+      width: min(440px, 100vw);
+      display: flex; flex-direction: column;
+      background: rgba(11, 13, 15, .96);
+      border-left: 1px solid var(--line);
+      padding: calc(10px + var(--sat)) 0 var(--sab);
+      z-index: 60;
+      pointer-events: auto;
+    }
+    .panel[hidden] { display: none; }
+    .panel-h {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px max(18px, var(--sar)) 0 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .tabs { display: flex; gap: 20px; }
+    .tab {
+      font: 600 15px/1 var(--f-label);
+      letter-spacing: .2em; text-transform: uppercase;
+      color: var(--steel); background: none; border: 0;
+      border-bottom: 3px solid transparent;
+      padding: 12px 0 10px; cursor: pointer; margin-bottom: -1px;
+    }
+    .tab[aria-selected="true"] { color: var(--bone); border-bottom-color: var(--signal); }
+    .panel-b { flex: 1 1 auto; overflow-y: auto; padding: 8px max(18px, var(--sar)) 24px 20px; }
+    .panel-b[hidden] { display: none; }
+    .panel-b h3 {
+      font: 600 11px/1 var(--f-mono); letter-spacing: .22em; text-transform: uppercase;
+      color: var(--signal); margin: 16px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line);
+    }
+    .row { padding: 13px 0; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+    .row label { font: 600 13px/1 var(--f-label); letter-spacing: .18em; text-transform: uppercase; }
+    .seg { display: flex; }
+    .seg button {
+      flex: 1 1 0; min-height: 38px;
+      font: 600 13px/1 var(--f-label); letter-spacing: .16em; text-transform: uppercase;
+      color: var(--bone-dim); background: transparent;
+      border: 1px solid rgba(232, 228, 218, .35); margin-left: -1px; cursor: pointer;
+    }
+    .seg button:first-child { margin-left: 0; }
+    .seg button[aria-pressed="true"] { background: var(--bone); border-color: var(--bone); color: var(--ink); }
+    .slider { display: flex; align-items: center; gap: 12px; }
+    .slider output { font: 500 12px/1 var(--f-mono); min-width: 4ch; text-align: right; }
+    .slider input {
+      flex: 1 1 auto; height: 26px; margin: 0; background: transparent;
+      -webkit-appearance: none; appearance: none; cursor: pointer;
+    }
+    .slider input::-webkit-slider-runnable-track { height: 2px; background: rgba(232, 228, 218, .35); }
+    .slider input::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 10px; height: 20px; margin-top: -9px;
+      background: var(--signal); border: 0;
+    }
+    .toggle {
+      display: inline-flex; align-items: center; gap: 12px; justify-self: start;
+      background: none; border: 0; padding: 4px 0; color: var(--bone); cursor: pointer;
+      font: 500 13px/1 var(--f-mono);
+    }
+    .toggle i { position: relative; width: 42px; height: 20px; border: 1px solid rgba(232, 228, 218, .45); }
+    .toggle i::after {
+      content: ''; position: absolute; left: 3px; top: 3px; width: 14px; height: 12px;
+      background: var(--bone-dim); transition: transform .12s, background .12s;
+    }
+    .toggle[aria-pressed="true"] i { border-color: var(--signal); }
+    .toggle[aria-pressed="true"] i::after { transform: translateX(20px); background: var(--signal); }
+
+    .guide-list { display: grid; gap: 8px; }
+    .guide-item {
+      padding: 8px 10px;
+      background: rgba(255,255,255,.03);
+      border-left: 2px solid var(--signal);
+    }
+    .guide-item b { font: 700 15px/1.1 var(--f-label); letter-spacing: .08em; text-transform: uppercase; color: var(--bone); }
+    .guide-item p { font: 400 13px/1.35 var(--f-label); color: var(--bone-dim); margin-top: 3px; }
+
+    /* =========================================================================
+       IN-GAME HUD (Saltline Diegetic + Tactical Controls)
+       ========================================================================= */
+    .hud {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity .35s ease;
+      pointer-events: none;
+      color: var(--bone);
+      text-shadow: var(--shadow);
+      z-index: 25;
+    }
+    .hud.on { opacity: 1; }
+
+    /* Top Bar: Round & Shell Intel */
+    .h-top {
+      position: absolute;
+      top: calc(12px + var(--sat));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      max-width: calc(100vw - 120px);
+    }
+    .h-round-pill {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--plate);
+      border: 1px solid var(--line);
+      border-top: 2px solid var(--signal);
+      padding: 6px 14px;
+      font: 600 12px/1 var(--f-mono);
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .h-round-pill b { color: var(--signal); }
+    .h-shells {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--plate);
+      border: 1px solid var(--line);
+      padding: 5px 12px;
+      font: 500 12px/1 var(--f-mono);
+    }
+    .sh-pip {
+      width: 10px; height: 18px;
+      border: 1px solid rgba(255,255,255,.35);
+      background: rgba(255,255,255,.15);
+      position: relative;
+    }
+    .sh-pip::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
+      background: #c8a24b;
+    }
+    .sh-pip.live { background: var(--live); border-color: #ff8a80; }
+    .sh-pip.blank { background: var(--blank); border-color: #8cc4f0; }
+
+    .h-top-right {
+      position: absolute;
+      top: calc(12px + var(--sat));
+      right: var(--gr);
+      display: flex; gap: 6px;
+      pointer-events: auto;
+    }
+
+    /* Corner Seat Status Plates */
+    .h-seats {
+      position: absolute;
+      top: calc(12px + var(--sat));
+      left: var(--gl);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: min(260px, 44vw);
+    }
+    .seat-plate {
+      background: var(--plate);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--steel);
+      padding: 7px 10px;
+      transition: border-color .2s, background .2s;
+    }
+    .seat-plate.active-turn {
+      border-left-color: var(--signal);
+      background: rgba(255, 179, 71, .12);
+    }
+    .seat-plate.dead { opacity: .45; border-left-color: var(--alarm); }
+    .seat-plate.crit .sp-hp i:not(.off) { background: var(--alarm); }
+    .sp-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font: 700 15px/1 var(--f-label);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .sp-badges { display: flex; gap: 4px; }
+    .sp-badge {
+      font: 600 9px/1 var(--f-mono);
+      padding: 2px 5px;
+      background: var(--alarm);
+      color: #fff;
+      letter-spacing: .1em;
+    }
+    .sp-badge.cuff { background: var(--signal); color: var(--ink); }
+    .sp-hp {
+      display: flex; gap: 3px; margin-top: 6px;
+    }
+    .sp-hp i {
+      width: 14px; height: 6px;
+      background: var(--bone);
+      box-shadow: 0 0 2px rgba(0,0,0,.7);
+    }
+    .sp-hp i.off { background: transparent; box-shadow: inset 0 0 0 1px var(--bone-faint); }
+
+    /* Center Banner (Shot Result / Turn Alert) */
+    .h-banner {
+      position: absolute;
+      left: 50%; top: 22%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      color: var(--signal);
+      font: 900 clamp(22px, 4vw, 44px)/1 var(--f-display);
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      padding: 8px 18px;
+      background: rgba(11, 13, 15, .75);
+      border-top: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transition: opacity .22s ease;
+    }
+    .h-banner.on { opacity: 1; }
+    .h-banner.live { color: var(--live); }
+    .h-banner.blank { color: var(--blank); }
+
+    /* Hover Tooltip for 3D Objects */
+    .h-tip {
+      position: absolute;
+      left: 50%; top: 56%;
+      transform: translateX(-50%);
+      background: var(--plate-solid);
+      border: 1px solid var(--line);
+      border-left: 2px solid var(--signal);
+      padding: 6px 12px;
+      font: 600 14px/1.2 var(--f-label);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      opacity: 0;
+      transition: opacity .14s;
+      pointer-events: none;
+      text-align: center;
+    }
+    .h-tip.on { opacity: 1; }
+    .h-tip small { display: block; font: 400 11px/1.3 var(--f-mono); color: var(--bone-dim); text-transform: none; letter-spacing: .02em; margin-top: 2px; }
+
+    /* Radio Comms Subtitle Bar */
+    .comms {
+      position: absolute;
+      left: 50%;
+      bottom: calc(134px + var(--sab));
+      transform: translateX(-50%);
+      width: min(620px, calc(100vw - var(--gl) - var(--gr)));
+      text-align: center;
+      opacity: 0;
+      transition: opacity .28s;
+      pointer-events: none;
+    }
+    .comms.on { opacity: 1; }
+    .comms-who {
+      display: block;
+      font: 600 11px/1 var(--f-mono);
+      letter-spacing: .28em;
+      text-transform: uppercase;
+      color: var(--signal);
+      margin-bottom: 4px;
+    }
+    .comms-t {
+      display: inline;
+      font: 500 18px/1.3 var(--f-label);
+      letter-spacing: .03em;
+      color: var(--bone);
+      background: var(--plate-solid);
+      padding: 3px 10px;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    /* Bottom Tactical Action Dock */
+    .h-dock {
+      position: absolute;
+      left: 50%;
+      bottom: calc(14px + var(--sab));
+      transform: translateX(-50%);
+      width: min(780px, calc(100vw - var(--gl) - var(--gr)));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .h-item-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+    .item-btn {
+      background: var(--plate-solid);
+      border: 1px solid rgba(232, 228, 218, .32);
+      border-bottom: 2px solid var(--signal);
+      color: var(--bone);
+      padding: 6px 10px;
+      font: 600 12px/1 var(--f-label);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background .12s, border-color .12s, transform .1s;
+    }
+    .item-btn:hover:not(:disabled) { background: rgba(255, 179, 71, .18); border-color: var(--signal); transform: translateY(-1px); }
+    .item-btn:disabled { opacity: .35; cursor: not-allowed; }
+    .item-btn .ic { font-size: 14px; }
+
+    .h-act-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .h-act-bar .btn { min-height: 42px; font-size: 14px; padding: 2px 16px 0; }
+    .h-act-bar .btn.self-btn { border-color: var(--blank); color: #8cc4f0; }
+    .h-act-bar .btn.self-btn:hover:not(:disabled) { background: rgba(75, 142, 196, .22); }
+    .h-act-bar .btn.opp-btn { border-color: var(--live); color: #ff8a80; }
+    .h-act-bar .btn.opp-btn:hover:not(:disabled) { background: rgba(255, 72, 56, .22); }
+
+    .h-ping-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 5px;
+    }
+    .ping-btn {
+      background: rgba(11, 13, 15, .75);
+      border: 1px solid var(--line);
+      color: var(--steel);
+      font: 500 11px/1 var(--f-mono);
+      padding: 5px 8px;
+      cursor: pointer;
+      letter-spacing: .06em;
+    }
+    .ping-btn:hover { color: var(--signal); border-color: var(--signal); }
+
+    /* Target Selection / Peek Modal */
+    .sub-modal {
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(380px, calc(100vw - 32px));
+      background: var(--plate-solid);
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--signal);
+      padding: 18px 20px;
+      z-index: 50;
+      pointer-events: auto;
+      display: none;
+    }
+    .sub-modal.on { display: block; }
+    .sub-modal h3 {
+      font: 700 24px/1 var(--f-display);
+      letter-spacing: .12em; text-transform: uppercase; margin: 0 0 10px;
+    }
+    .sub-modal .sm-list { display: grid; gap: 8px; margin-top: 10px; }
+
+    @media (max-width: 680px) {
+      .mode-grid { grid-template-columns: 1fr; }
+      .h-seats { max-width: 170px; }
+      .sp-hp i { width: 10px; }
+      .comms { bottom: calc(156px + var(--sab)); }
+      .comms-t { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <canvas id="view" tabindex="0"></canvas>
+
+  <!-- Screen FX Overlays -->
+  <div id="fx-vignette"></div>
+  <div id="fx-flash"></div>
+  <div id="fx-blackout">
+    <div class="ecg-text" id="ecg-text">MẤT TÍN HIỆU SINH TỒN // ĐANG KÍCH ĐIỆN...</div>
+  </div>
+
+  <!-- UI Root -->
+  <div id="ui">
+    <!-- In-Game HUD -->
+    <div class="hud" id="hud">
+      <div class="h-seats" id="hud-seats"></div>
+
+      <div class="h-top">
+        <div class="h-round-pill">
+          <span id="hud-mode">SOLO</span>
+          <span>·</span>
+          <span>VÒNG <b id="hud-round">1/3</b></span>
+          <span id="hud-saw-badge" style="display:none;color:var(--alarm);font-weight:700;">[2X DMG]</span>
+        </div>
+        <div class="h-shells" id="hud-shells">
+          <span id="hud-shell-text">ĐẠN: 0</span>
+        </div>
+      </div>
+
+      <div class="h-top-right">
+        <button class="btn small" id="btn-hud-guide">LUẬT</button>
+        <button class="btn small" id="btn-hud-settings">CÀI ĐẶT</button>
+        <button class="btn small danger" id="btn-hud-quit">THOÁT</button>
+      </div>
+
+      <div class="h-banner" id="hud-banner"></div>
+      <div class="h-tip" id="hud-tip"></div>
+
+      <div class="comms" id="comms">
+        <span class="comms-who" id="comms-who">HARBORMASTER // BERTH 09</span>
+        <span class="comms-t" id="comms-text"></span>
+      </div>
+
+      <div class="h-dock" id="hud-dock">
+        <div class="h-ping-bar" id="hud-pings" style="display:none;">
+          <button class="ping-btn" data-ping="ĐẠN THẬT! Đừng tự bắn!">[PING] ĐẠN THẬT</button>
+          <button class="ping-btn" data-ping="ĐẠN GIẢ! Tự bắn lấy lượt!">[PING] ĐẠN GIẢ</button>
+          <button class="ping-btn" data-ping="Dùng Cưa Sắt ngay đi!">[PING] DÙNG CƯA</button>
+          <button class="ping-btn" data-ping="Cứu tôi bằng Med-Stim!">[PING] CỨU TÔI</button>
+        </div>
+        <div class="h-item-bar" id="hud-items"></div>
+        <div class="h-act-bar" id="hud-actions"></div>
+      </div>
+    </div>
+
+    <!-- Target / Item Sub-Modal -->
+    <div class="sub-modal" id="sub-modal">
+      <div class="m-k" id="sm-k">CHỌN MỤC TIÊU</div>
+      <h3 id="sm-title">CHỌN ĐỐI TƯỢNG</h3>
+      <div id="sm-desc" style="font:400 14px/1.3 var(--f-label);color:var(--bone-dim);"></div>
+      <div class="sm-list" id="sm-list"></div>
+      <div class="m-actions" style="margin-top:12px;">
+        <button class="btn small" id="sm-cancel" style="width:100%;">HỦY</button>
+      </div>
+    </div>
+
+    <!-- Menu System -->
+    <div class="menu open" id="menu" data-screen="title">
+      <div class="m-veil"></div>
+      <div class="m-bars"><i></i><i></i></div>
+
+      <!-- TITLE SCREEN -->
+      <section class="m-screen m-title" data-s="title">
+        <div class="m-title-main">
+          <div class="m-eyebrow">
+            <span class="m-tag">BERTH 09</span>
+            <span>CÒ QUAY NGA // CO-OP &amp; MULTIPLAYER</span>
+            <span class="m-dim">SALTLINE TERMINAL · 04:19</span>
+          </div>
+          <h1 class="m-word">SALTLINE: <span>ROULETTE</span></h1>
+          <p class="m-premise">Trong hầm bê tông ẩm ướt ở Cầu Cảng 09, cỗ máy Harbormaster đặt khẩu Shotgun 12-Gauge lên bàn sắt. Kéo cò, đọc vị đạn thật — đạn giả, dùng vật phẩm chiến thuật và sống sót qua 3 vòng tử thần.</p>
+
+          <div class="mode-grid">
+            <button class="mode-card featured" data-mode="solo">
+              <div class="mc-k">1 NGƯỜI CHƠI · CỔ ĐIỂN</div>
+              <div class="mc-t">SOLO VS HARBORMASTER</div>
+              <div class="mc-d">Đấu trí 3 vòng với AI Harbormaster thông minh + chế độ Gấp Đôi.</div>
+            </button>
+            <button class="mode-card" data-mode="coop">
+              <div class="mc-k">2P ONLINE · FIREBASE</div>
+              <div class="mc-t">CO-OP ĐỒNG ĐỘI VS BOSS</div>
+              <div class="mc-d">2 Breacher phối hợp, ping tin tình báo, hồi sinh bằng Med-Stim.</div>
+            </button>
+            <button class="mode-card" data-mode="pvp">
+              <div class="mc-k">2–4P ONLINE · FIREBASE</div>
+              <div class="mc-t">PVP ĐẤU SINH TỬ</div>
+              <div class="mc-d">Tạo phòng hoặc nhập mã phòng để đấu Cò Quay Nga 2–4 người.</div>
+            </button>
+            <button class="mode-card" data-mode="local">
+              <div class="mc-k">2P OFFLINE · CHUNG MÁY</div>
+              <div class="mc-t">PASS &amp; PLAY 2 NGƯỜI</div>
+              <div class="mc-d">Chơi 2 người ngay trên 1 thiết bị với màn hình che lượt riêng tư.</div>
+            </button>
+          </div>
+
+          <div class="m-actions">
+            <button class="btn" id="btn-open-settings">CÀI ĐẶT</button>
+            <button class="btn" id="btn-open-guide">LUẬT &amp; VẬT PHẨM</button>
+          </div>
+          <p class="m-note">Toàn bộ đồ họa 3D, vật liệu PBR, hiệu ứng mưa sấm và âm thanh Web Audio được tổng hợp trực tiếp trong trình duyệt.</p>
+        </div>
+      </section>
+
+      <!-- ONLINE LOBBY -->
+      <section class="m-screen m-card" data-s="lobby">
+        <div class="m-k" id="lobby-k">PHÒNG CHỜ ONLINE // FIREBASE</div>
+        <h2 class="m-h" id="lobby-title">CO-OP LOBBY</h2>
+        <div class="l-status" id="lobby-conn"><i></i><span>ĐANG KẾT NỐI...</span></div>
+
+        <div id="lobby-setup">
+          <div class="l-field">
+            <label for="inp-name">Biệt danh (Callsign)</label>
+            <input class="l-input" id="inp-name" maxlength="12" value="BREACHER">
+          </div>
+          <div class="m-actions" style="margin-top:8px;">
+            <button class="btn primary" id="btn-create-room" style="flex:1;">TẠO PHÒNG MỚI</button>
+          </div>
+          <div class="l-field" style="margin-top:14px;">
+            <label for="inp-code">Hoặc nhập mã phòng 5 ký tự</label>
+            <div class="l-input-row">
+              <input class="l-input" id="inp-code" maxlength="5" placeholder="VD: B09XY">
+              <button class="btn" id="btn-join-room">VÀO PHÒNG</button>
+            </div>
+          </div>
+          <div style="margin-top:12px;">
+            <div class="m-k">PHÒNG ĐANG MỞ</div>
+            <div class="l-rooms" id="lobby-open-rooms">
+              <div class="l-room-item" style="color:var(--steel);">Chưa có phòng nào đang mở.</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="lobby-room" style="display:none;">
+          <div class="l-code-box">
+            <div>
+              <div class="m-k">MÃ PHÒNG</div>
+              <b id="room-code-display">-----</b>
+            </div>
+            <button class="btn small" id="btn-copy-code">SAO CHÉP</button>
+          </div>
+          <div class="m-k">NGƯỜI CHƠI TRONG PHÒNG (<span id="room-count">1</span>/<span id="room-max">2</span>)</div>
+          <div class="l-roster" id="room-roster"></div>
+          <div class="m-actions col">
+            <button class="btn primary" id="btn-start-online" style="display:none;">BẮT ĐẦU TRẬN ĐẤU</button>
+            <button class="btn" id="btn-ready-online" style="display:none;">SẴN SÀNG</button>
+            <button class="btn danger" id="btn-leave-room">RỜI PHÒNG</button>
+          </div>
+        </div>
+
+        <div class="m-actions col" id="lobby-back-wrap">
+          <button class="btn" id="btn-lobby-back">QUAY LẠI MENU</button>
+        </div>
+      </section>
+
+      <!-- LOCAL 2P HANDOFF -->
+      <section class="m-screen m-card" data-s="handoff">
+        <div class="m-k">CHUYỂN LƯỢT // PASS &amp; PLAY</div>
+        <h2 class="m-h" id="handoff-title">LƯỢT CỦA BREACHER 2</h2>
+        <p style="font:500 16px/1.35 var(--f-label);color:var(--bone-dim);margin-bottom:14px;">Trao thiết bị cho người chơi tiếp theo để giữ bí mật thông tin Kính Lúp &amp; Điện Thoại.</p>
+        <div class="m-actions col">
+          <button class="btn primary" id="btn-handoff-go">TIẾP TỤC LƯỢT</button>
+        </div>
+      </section>
+
+      <!-- DEBRIEF / VICTORY / DEFEAT -->
+      <section class="m-screen m-card" id="debrief-card" data-s="debrief">
+        <div class="m-k" id="debrief-k">BERTH 09 · TỔNG KẾT</div>
+        <h2 class="m-h" id="debrief-title">CHIẾN THẮNG</h2>
+        <p id="debrief-sub" style="font:500 15px/1.3 var(--f-label);color:var(--bone-dim);margin-bottom:12px;"></p>
+        <dl class="m-stats">
+          <div><dt>Số phát đã bắn</dt><dd id="st-shots">0</dd></div>
+          <div><dt>Đạn thật đã nổ</dt><dd id="st-lives">0</dd></div>
+          <div><dt>Tổng sát thương gây ra</dt><dd id="st-dmg">0</dd></div>
+          <div><dt>Vòng đã vượt qua</dt><dd id="st-rounds">0</dd></div>
+        </dl>
+        <div class="m-actions col">
+          <button class="btn primary" id="btn-double-nothing" style="display:none;">GẤP ĐÔI HAY MẤT HẾT (VÔ TẬN)</button>
+          <button class="btn primary" id="btn-play-again">CHƠI LẠI</button>
+          <button class="btn" id="btn-back-title">VỀ MENU CHÍNH</button>
+        </div>
+      </section>
+
+      <!-- SETTINGS & GUIDE SLIDE-IN PANEL -->
+      <div class="panel" id="panel" hidden>
+        <header class="panel-h">
+          <div class="tabs">
+            <button class="tab" data-tab="settings" aria-selected="true">CÀI ĐẶT</button>
+            <button class="tab" data-tab="guide" aria-selected="false">LUẬT &amp; VẬT PHẨM</button>
+          </div>
+          <button class="btn small" id="btn-close-panel">ĐÓNG</button>
+        </header>
+
+        <div class="panel-b" data-pane="settings">
+          <div class="row">
+            <label>Chất lượng đồ họa 3D</label>
+            <div class="seg" id="seg-quality">
+              <button data-q="low" aria-pressed="false">THẤP</button>
+              <button data-q="medium" aria-pressed="true">VỪA</button>
+              <button data-q="high" aria-pressed="false">CAO</button>
+            </div>
+          </div>
+          <div class="row">
+            <label for="sl-vol">Âm lượng tổng</label>
+            <div class="slider">
+              <input id="sl-vol" type="range" min="0" max="100" value="80">
+              <output id="out-vol">80%</output>
+            </div>
+          </div>
+          <div class="row">
+            <label for="sl-amb">Âm lượng mưa &amp; môi trường</label>
+            <div class="slider">
+              <input id="sl-amb" type="range" min="0" max="100" value="65">
+              <output id="out-amb">65%</output>
+            </div>
+          </div>
+          <div class="row">
+            <label>Rung camera khi bắn</label>
+            <button class="toggle" id="tog-shake" aria-pressed="true"><i></i><span>BẬT</span></button>
+          </div>
+        </div>
+
+        <div class="panel-b" data-pane="guide" hidden>
+          <h3>LUẬT CHƠI CÒ QUAY NGA</h3>
+          <p style="font:400 14px/1.4 var(--f-label);color:var(--bone-dim);">
+            Mỗi lượt nạp đạn, khẩu Shotgun chứa hỗn hợp <b>ĐẠN THẬT (Đỏ)</b> và <b>ĐẠN GIẢ (Xanh)</b> được xáo ngẫu nhiên.
+            Đến lượt bạn, hãy dùng vật phẩm (tùy chọn) rồi chọn bắn <b>ĐỐI THỦ</b> hoặc <b>BẢN THÂN</b>.
+            Nếu tự bắn trúng <b>ĐẠN GIẢ</b>, bạn được <b>THÊM LƯỢT</b>. Nếu trúng <b>ĐẠN THẬT</b>, mục tiêu mất 1 HP (hoặc 2 HP nếu đã Cưa Nòng).
+          </p>
+          <h3>8 VẬT PHẨM CHIẾN THUẬT</h3>
+          <div class="guide-list">
+            <div class="guide-item"><b>🔍 Kính Lúp (Magnifying Glass)</b><p>Soi bí mật viên đạn đang nằm trong nòng súng (Thật hay Giả).</p></div>
+            <div class="guide-item"><b>🍺 Lon Bia (Beer)</b><p>Lên đạn đẩy ngay viên hiện tại ra ngoài và công bố loại đạn.</p></div>
+            <div class="guide-item"><b>🪚 Cưa Sắt (Handsaw)</b><p>Cưa ngắn nòng súng — phát đạn thật tiếp theo gây 2x sát thương!</p></div>
+            <div class="guide-item"><b>⛓️ Còng Tay (Handcuffs)</b><p>Còng mục tiêu khiến họ mất lượt kế tiếp.</p></div>
+            <div class="guide-item"><b>💉 Med-Stim</b><p>Hồi +1 HP cho bản thân. Trong Co-op có thể hồi sinh đồng đội đã gục!</p></div>
+            <div class="guide-item"><b>⚡ Bộ Đảo Cực (Inverter)</b><p>Bí mật đảo ngược viên đạn hiện tại trong nòng (Thật ↔ Giả).</p></div>
+            <div class="guide-item"><b>📻 Điện Thoại Cũ (Burner Phone)</b><p>Tiết lộ bí mật loại đạn của một vị trí ngẫu nhiên trong băng đạn.</p></div>
+            <div class="guide-item"><b>🧪 Adrenaline</b><p>Cướp và sử dụng ngay lập tức 1 vật phẩm trên khay của đối thủ!</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Boot Screen -->
+  <div id="boot">
+    <div class="boot-mark">SALTLINE</div>
+    <div class="boot-sub" id="boot-msg">ĐANG KHỞI TẠO HẦM CẦU CẢNG 09...</div>
+    <div class="boot-bar"><i id="boot-fill"></i></div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, collection } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+/* ============================================================================
+   1. CONSTANTS & ITEM DEFINITIONS
+   ============================================================================ */
+const ITEMS = {
+  glass:      { id: 'glass',      name: 'Kính Lúp',     icon: '🔍', desc: 'Soi bí mật viên đạn đang trong nòng.' },
+  beer:       { id: 'beer',       name: 'Lon Bia',      icon: '🍺', desc: 'Đẩy viên đạn hiện tại ra khỏi nòng.' },
+  saw:        { id: 'saw',        name: 'Cưa Sắt',      icon: '🪚', desc: 'Cưa nòng súng: phát bắn kế gây 2x DMG.' },
+  cuffs:      { id: 'cuffs',      name: 'Còng Tay',     icon: '⛓️', desc: 'Còng đối thủ, khiến họ mất lượt kế.' },
+  med:        { id: 'med',        name: 'Med-Stim',     icon: '💉', desc: 'Hồi +1 HP (hoặc hồi sinh đồng đội Co-op).' },
+  inverter:   { id: 'inverter',   name: 'Đảo Cực',      icon: '⚡', desc: 'Đảo bí mật viên trong nòng (Thật ↔ Giả).' },
+  phone:      { id: 'phone',      name: 'Điện Thoại',   icon: '📻', desc: 'Tiết lộ 1 viên đạn tương lai trong băng.' },
+  adrenaline: { id: 'adrenaline', name: 'Adrenaline',   icon: '🧪', desc: 'Cướp và dùng ngay 1 vật phẩm đối thủ.' }
+};
+const ITEM_KEYS = Object.keys(ITEMS);
+
+const Settings = {
+  quality: 'medium',
+  volume: 0.8,
+  ambience: 0.65,
+  shake: true
+};
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const shuffle = arr => {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+/* ============================================================================
+   2. PROCEDURAL WEB AUDIO ENGINE (ZERO EXTERNAL ASSETS)
+   ============================================================================ */
+class AudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.muffle = null;
+    this.ambGain = null;
+    this.reverb = null;
+    this.noiseBuf = null;
+    this.started = false;
+    this.thunderTimer = 0;
+  }
+
+  init() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = Settings.volume;
+
+    this.muffle = this.ctx.createBiquadFilter();
+    this.muffle.type = 'lowpass';
+    this.muffle.frequency.value = 20000;
+
+    this.muffle.connect(this.master);
+    this.master.connect(this.ctx.destination);
+
+    // Procedural noise buffer (3 seconds)
+    const sr = this.ctx.sampleRate;
+    this.noiseBuf = this.ctx.createBuffer(1, sr * 3, sr);
+    const d = this.noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+    // Procedural industrial bunker impulse response (1.6s)
+    const irLen = Math.floor(sr * 1.6);
+    const ir = this.ctx.createBuffer(2, irLen, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = ir.getChannelData(ch);
+      for (let i = 0; i < irLen; i++) {
+        const t = i / irLen;
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 2.8) * 0.6;
+      }
+    }
+    this.reverb = this.ctx.createConvolver();
+    this.reverb.buffer = ir;
+    const revGain = this.ctx.createGain();
+    revGain.gain.value = 0.42;
+    this.reverb.connect(revGain);
+    revGain.connect(this.muffle);
+
+    this.startAmbience();
+  }
+
+  resume() {
+    if (!this.ctx) this.init();
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  updateVolumes() {
+    if (!this.ctx) return;
+    this.master.gain.setTargetAtTime(Settings.volume, this.ctx.currentTime, 0.05);
+    if (this.ambGain) this.ambGain.gain.setTargetAtTime(Settings.ambience * 0.28, this.ctx.currentTime, 0.05);
+  }
+
+  startAmbience() {
+    if (this.started || !this.ctx) return;
+    this.started = true;
+    this.ambGain = this.ctx.createGain();
+    this.ambGain.gain.value = Settings.ambience * 0.28;
+    this.ambGain.connect(this.muffle);
+
+    // Rain on corrugated metal roof
+    const rain = this.ctx.createBufferSource();
+    rain.buffer = this.noiseBuf;
+    rain.loop = true;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1150;
+    bp.Q.value = 0.7;
+    const rainG = this.ctx.createGain();
+    rainG.gain.value = 0.45;
+    rain.connect(bp); bp.connect(rainG); rainG.connect(this.ambGain);
+    rain.start();
+
+    // 55Hz industrial generator hum
+    const hum = this.ctx.createOscillator();
+    hum.type = 'sawtooth';
+    hum.frequency.value = 55;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 135;
+    const humG = this.ctx.createGain();
+    humG.gain.value = 0.16;
+    hum.connect(lp); lp.connect(humG); humG.connect(this.ambGain);
+    hum.start();
+  }
+
+  noiseBurst(dur, filterFreq, filterType, gainVal, useRev = false, q = 1) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const f = this.ctx.createBiquadFilter();
+    f.type = filterType;
+    f.frequency.setValueAtTime(filterFreq, now);
+    f.Q.value = q;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(gainVal, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(f); f.connect(g);
+    g.connect(this.muffle);
+    if (useRev) g.connect(this.reverb);
+    src.start(now, Math.random() * 1.2, dur);
+  }
+
+  tone(freqStart, freqEnd, dur, type, gainVal, delay = 0, useRev = false) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, now);
+    if (freqEnd !== freqStart) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + dur);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(gainVal, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g);
+    g.connect(this.muffle);
+    if (useRev) g.connect(this.reverb);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  shotLive(sawed = false) {
+    this.resume();
+    if (!this.ctx) return;
+    // Sub-bass punch
+    this.tone(sawed ? 150 : 125, 26, 0.36, 'sine', sawed ? 1.0 : 0.85, 0, true);
+    this.tone(95, 22, 0.25, 'triangle', 0.65, 0, false);
+    // High-SPL blast noise
+    this.noiseBurst(0.55, sawed ? 900 : 1200, 'lowpass', sawed ? 1.0 : 0.85, true, 0.6);
+    this.noiseBurst(0.12, 3200, 'highpass', 0.55, false, 0.8);
+  }
+
+  shotBlank() {
+    this.resume();
+    if (!this.ctx) return;
+    this.noiseBurst(0.04, 2800, 'bandpass', 0.45, false, 3.0);
+    this.tone(1800, 700, 0.035, 'square', 0.16, 0, false);
+  }
+
+  rack() {
+    this.resume();
+    if (!this.ctx) return;
+    this.noiseBurst(0.06, 2200, 'bandpass', 0.35, false, 2.2);
+    this.tone(520, 380, 0.05, 'sawtooth', 0.12, 0);
+    setTimeout(() => {
+      this.noiseBurst(0.07, 2600, 'bandpass', 0.42, false, 2.5);
+      this.tone(640, 460, 0.055, 'sawtooth', 0.14, 0);
+    }, 115);
+  }
+
+  shellLoad() {
+    this.resume();
+    if (!this.ctx) return;
+    this.tone(980, 740, 0.045, 'triangle', 0.16, 0);
+    this.noiseBurst(0.035, 3400, 'bandpass', 0.2, false, 4);
+  }
+
+  shellBounce() {
+    if (!this.ctx) return;
+    this.tone(2400 + Math.random() * 500, 1900, 0.04, 'sine', 0.07, 0);
+  }
+
+  thunder() {
+    if (!this.ctx) return;
+    this.noiseBurst(2.4, 140, 'lowpass', 0.55 * Settings.ambience, true, 0.9);
+    this.tone(68, 28, 1.8, 'sine', 0.22 * Settings.ambience, 0.1, true);
+  }
+
+  heartbeat() {
+    if (!this.ctx) return;
+    this.tone(64, 34, 0.14, 'sine', 0.32, 0);
+    this.tone(56, 30, 0.12, 'sine', 0.22, 0.18);
+  }
+
+  tinnitus() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.muffle.frequency.cancelScheduledValues(now);
+    this.muffle.frequency.setValueAtTime(520, now);
+    this.muffle.frequency.exponentialRampToValueAtTime(20000, now + 2.4);
+    this.tone(4150, 4120, 2.2, 'sine', 0.09, 0, false);
+  }
+
+  flatline() {
+    if (!this.ctx) return;
+    this.tone(1040, 1040, 1.1, 'sine', 0.14, 0, false);
+  }
+
+  defibShock() {
+    if (!this.ctx) return;
+    this.tone(320, 1850, 0.65, 'sawtooth', 0.12, 0, false);
+    setTimeout(() => {
+      this.noiseBurst(0.28, 1600, 'bandpass', 0.8, true, 1.2);
+      this.tone(180, 40, 0.3, 'sawtooth', 0.55, 0, true);
+    }, 660);
+  }
+
+  uiClick() {
+    this.resume();
+    if (!this.ctx) return;
+    this.tone(1400, 900, 0.025, 'triangle', 0.08, 0);
+  }
+
+  itemSfx(type) {
+    this.resume();
+    if (!this.ctx) return;
+    switch (type) {
+      case 'glass':
+        this.tone(1600, 2400, 0.22, 'sine', 0.12, 0, true);
+        break;
+      case 'beer':
+        this.noiseBurst(0.22, 4200, 'highpass', 0.28, false, 1.5);
+        this.tone(600, 950, 0.06, 'triangle', 0.12, 0);
+        break;
+      case 'saw':
+        for (let i = 0; i < 3; i++) {
+          setTimeout(() => this.noiseBurst(0.11, 1400 + i * 250, 'bandpass', 0.4, false, 3), i * 130);
+        }
+        break;
+      case 'cuffs':
+        this.tone(2200, 1800, 0.05, 'square', 0.12, 0);
+        this.tone(2500, 1900, 0.05, 'square', 0.12, 0.09);
+        break;
+      case 'med':
+        this.noiseBurst(0.18, 3600, 'bandpass', 0.25, false, 2);
+        this.tone(440, 880, 0.28, 'sine', 0.14, 0.08, true);
+        break;
+      case 'inverter':
+        this.tone(180, 1200, 0.18, 'sawtooth', 0.18, 0, true);
+        this.noiseBurst(0.15, 2500, 'bandpass', 0.3, true, 2.5);
+        break;
+      case 'phone':
+        this.noiseBurst(0.35, 1900, 'bandpass', 0.22, false, 4);
+        this.tone(880, 880, 0.08, 'sine', 0.12, 0.05);
+        this.tone(1120, 1120, 0.08, 'sine', 0.12, 0.16);
+        break;
+      case 'adrenaline':
+        this.tone(260, 1400, 0.32, 'sawtooth', 0.14, 0);
+        this.noiseBurst(0.15, 4800, 'highpass', 0.22, false, 1);
+        break;
+    }
+  }
+}
+const SFX = new AudioEngine();
+
+/* ============================================================================
+   3. PROCEDURAL PBR TEXTURES (CANVAS)
+   ============================================================================ */
+function makeCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  drawFn(ctx, w, h);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createBunkerTextures() {
+  // Wet dark concrete
+  const concrete = makeCanvasTex(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#1b1f22';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 4500; i++) {
+      const v = 22 + Math.random() * 26;
+      ctx.fillStyle = `rgba(${v},${v + 2},${v + 4},0.35)`;
+      ctx.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 5, 2 + Math.random() * 5);
+    }
+    // Moisture streaks
+    for (let i = 0; i < 18; i++) {
+      const x = Math.random() * w;
+      const g = ctx.createLinearGradient(x, 0, x, h);
+      g.addColorStop(0, 'rgba(6,8,10,0.45)');
+      g.addColorStop(1, 'rgba(6,8,10,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, 0, 8 + Math.random() * 20, h);
+    }
+  }, 2, 2);
+
+  // Scratched steel interrogation table
+  const steel = makeCanvasTex(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#20262b';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 240; i++) {
+      ctx.strokeStyle = `rgba(210,220,230,${0.03 + Math.random() * 0.08})`;
+      ctx.lineWidth = 0.6 + Math.random() * 1.2;
+      ctx.beginPath();
+      const x = Math.random() * w, y = Math.random() * h;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (Math.random() - 0.5) * 90, y + (Math.random() - 0.5) * 90);
+      ctx.stroke();
+    }
+    // Rust corners
+    const rg = ctx.createRadialGradient(w * 0.1, h * 0.1, 10, w * 0.1, h * 0.1, 180);
+    rg.addColorStop(0, 'rgba(130,58,24,0.35)');
+    rg.addColorStop(1, 'rgba(130,58,24,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, w, h);
+    // Hazard trim border
+    ctx.strokeStyle = 'rgba(255,179,71,0.35)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+  }, 1, 1);
+
+  // Berth 09 wall stencil
+  const stencil = makeCanvasTex(512, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255,179,71,0.78)';
+    ctx.fillRect(24, 30, 14, 196);
+    ctx.font = '900 118px "Big Shoulders Display", Impact, sans-serif';
+    ctx.fillStyle = 'rgba(232,228,218,0.72)';
+    ctx.fillText('BERTH 09', 56, 142);
+    ctx.font = '600 28px "IBM Plex Mono", monospace';
+    ctx.fillStyle = 'rgba(255,179,71,0.7)';
+    ctx.fillText('SALTLINE // HARBORMASTER', 56, 196);
+  }, 1, 1);
+
+  // Dynamic CRT Monitor texture
+  const crtCanvas = document.createElement('canvas');
+  crtCanvas.width = 512; crtCanvas.height = 256;
+  const crtTex = new THREE.CanvasTexture(crtCanvas);
+  crtTex.colorSpace = THREE.SRGBColorSpace;
+
+  return { concrete, steel, stencil, crtCanvas, crtTex };
+}
+
+/* ============================================================================
+   4. 3D SCENE, MODELS & ANIMATION CONTROLLER (THREE.JS)
+   ============================================================================ */
+class Scene3D {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x07090b);
+    this.scene.fog = new THREE.FogExp2(0x080c10, 0.085);
+
+    this.camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.08, 60);
+    this.camPos = new THREE.Vector3(0, 1.55, 2.25);
+    this.camLook = new THREE.Vector3(0, 0.95, -0.35);
+    this.camTargetPos = this.camPos.clone();
+    this.camTargetLook = this.camLook.clone();
+    this.shakeAmt = 0;
+
+    this.tex = createBunkerTextures();
+    this.raycaster = new THREE.Raycaster();
+    this.pointer = new THREE.Vector2(-99, -99);
+    this.interactables = [];
+    this.hovered = null;
+
+    this.rainDrops = null;
+    this.dustPoints = null;
+    this.lampGroup = null;
+    this.lampLight = null;
+    this.lightningLight = null;
+    this.muzzleLight = null;
+    this.muzzleFlash = null;
+
+    this.gun = null;
+    this.gunTargetPos = new THREE.Vector3(0, 0.96, 0.05);
+    this.gunTargetRot = new THREE.Euler(0, Math.PI / 2, 0);
+    this.gunSawTip = null;
+    this.gunPump = null;
+
+    this.avatars = {}; // seatId -> { group, head, visorMat, leftArm, rightArm, basePos, flinch }
+    this.trayItemsGroup = new THREE.Group();
+    this.scene.add(this.trayItemsGroup);
+    this.trayShellsGroup = new THREE.Group();
+    this.scene.add(this.trayShellsGroup);
+    this.ejectedShells = [];
+    this.sparks = [];
+
+    this.clock = new THREE.Clock();
+    this.time = 0;
+    this.lightningCooldown = 6;
+    this.mode = 'title';
+
+    this.buildEnvironment();
+    this.buildShotgun();
+    this.applyQuality();
+    this.onResize();
+    window.addEventListener('resize', () => this.onResize());
+  }
+
+  applyQuality() {
+    const dpr = Math.min(window.devicePixelRatio || 1, Settings.quality === 'high' ? 2 : Settings.quality === 'medium' ? 1.5 : 1);
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.shadowMap.enabled = Settings.quality !== 'low';
+  }
+
+  onResize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h, false);
+  }
+
+  buildEnvironment() {
+    // Ambient & cold rim light
+    this.scene.add(new THREE.HemisphereLight(0x283c52, 0x0b0d0f, 0.55));
+    const windowRim = new THREE.DirectionalLight(0x4b7cb0, 0.85);
+    windowRim.position.set(0, 2.6, -4.5);
+    this.scene.add(windowRim);
+
+    this.lightningLight = new THREE.DirectionalLight(0xaad0ff, 0);
+    this.lightningLight.position.set(1.5, 4, -5);
+    this.scene.add(this.lightningLight);
+
+    // Room floor & walls
+    const concreteMat = new THREE.MeshStandardMaterial({ map: this.tex.concrete, roughness: 0.72, metalness: 0.12 });
+    const wetFloorMat = new THREE.MeshStandardMaterial({ map: this.tex.concrete, roughness: 0.28, metalness: 0.35 });
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), wetFloorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    this.scene.add(floor);
+
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), concreteMat);
+    backWall.position.set(0, 2.5, -3.4);
+    backWall.receiveShadow = true;
+    this.scene.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), concreteMat);
+    leftWall.rotation.y = Math.PI / 2;
+    leftWall.position.set(-4.2, 2.5, 0);
+    this.scene.add(leftWall);
+
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), concreteMat);
+    rightWall.rotation.y = -Math.PI / 2;
+    rightWall.position.set(4.2, 2.5, 0);
+    this.scene.add(rightWall);
+
+    // BERTH 09 Stencil on left wall
+    const stencilMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, 1.3),
+      new THREE.MeshBasicMaterial({ map: this.tex.stencil, transparent: true, opacity: 0.85 })
+    );
+    stencilMesh.rotation.y = Math.PI / 2;
+    stencilMesh.position.set(-4.18, 2.05, -0.8);
+    this.scene.add(stencilMesh);
+
+    // Barred industrial window on back wall
+    const winFrame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.5, 0.18), new THREE.MeshStandardMaterial({ color: 0x15191c, roughness: 0.6, metalness: 0.7 }));
+    winFrame.position.set(0, 2.35, -3.36);
+    this.scene.add(winFrame);
+
+    const skyBack = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.25), new THREE.MeshBasicMaterial({ color: 0x0d1724 }));
+    skyBack.position.set(0, 2.35, -3.26);
+    this.scene.add(skyBack);
+
+    const barMat = new THREE.MeshStandardMaterial({ color: 0x101316, metalness: 0.85, roughness: 0.4 });
+    for (let i = -3; i <= 3; i++) {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.35, 8), barMat);
+      bar.position.set(i * 0.42, 2.35, -3.22);
+      this.scene.add(bar);
+    }
+
+    // 3D Rain streaks outside window
+    const rainCount = 160;
+    const rainGeo = new THREE.BufferGeometry();
+    const rainPos = new Float32Array(rainCount * 6);
+    for (let i = 0; i < rainCount; i++) {
+      const x = (Math.random() - 0.5) * 3.0;
+      const y = 1.6 + Math.random() * 1.6;
+      const z = -3.24 - Math.random() * 0.15;
+      rainPos[i * 6] = x; rainPos[i * 6 + 1] = y; rainPos[i * 6 + 2] = z;
+      rainPos[i * 6 + 3] = x - 0.05; rainPos[i * 6 + 4] = y - 0.22; rainPos[i * 6 + 5] = z;
+    }
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+    this.rainDrops = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0x7ea6cc, transparent: true, opacity: 0.42 }));
+    this.scene.add(this.rainDrops);
+
+    // Heavy bolted steel interrogation table
+    const tableMat = new THREE.MeshStandardMaterial({ map: this.tex.steel, roughness: 0.42, metalness: 0.72 });
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.1, 1.65), tableMat);
+    tableTop.position.set(0, 0.85, 0);
+    tableTop.castShadow = true;
+    tableTop.receiveShadow = true;
+    this.scene.add(tableTop);
+
+    const legGeo = new THREE.BoxGeometry(0.12, 0.85, 0.12);
+    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.55, metalness: 0.8 });
+    for (const sx of [-1.1, 1.1]) {
+      for (const sz of [-0.68, 0.68]) {
+        const leg = new THREE.Mesh(legGeo, darkMetal);
+        leg.position.set(sx, 0.425, sz);
+        leg.castShadow = true;
+        this.scene.add(leg);
+      }
+    }
+
+    // Embedded CRT Charge Monitor on table right-side
+    const crtFrame = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 0.3), darkMetal);
+    crtFrame.position.set(0.86, 0.91, 0);
+    this.scene.add(crtFrame);
+    const crtScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.48, 0.24),
+      new THREE.MeshBasicMaterial({ map: this.tex.crtTex })
+    );
+    crtScreen.rotation.x = -Math.PI / 2;
+    crtScreen.position.set(0.86, 0.942, 0);
+    this.scene.add(crtScreen);
+
+    // Overhead swaying industrial amber sodium lamp
+    this.lampGroup = new THREE.Group();
+    this.lampGroup.position.set(0, 3.8, 0);
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.35, 6), darkMetal);
+    chain.position.y = -0.675;
+    this.lampGroup.add(chain);
+
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.22, 16, 1, true), darkMetal);
+    shade.position.y = -1.35;
+    this.lampGroup.add(shade);
+
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffc977 }));
+    bulb.position.y = -1.42;
+    this.lampGroup.add(bulb);
+
+    this.lampLight = new THREE.SpotLight(0xffb347, 14, 10, Math.PI / 3.1, 0.62, 1.4);
+    this.lampLight.position.set(0, -1.42, 0);
+    this.lampLight.castShadow = true;
+    this.lampLight.shadow.mapSize.set(1024, 1024);
+    this.lampLight.shadow.bias = -0.0005;
+    this.lampGroup.add(this.lampLight);
+    this.lampGroup.add(this.lampLight.target);
+    this.lampLight.target.position.set(0, -3.8, 0);
+
+    // Volumetric translucent light cone
+    const coneMat = new THREE.MeshBasicMaterial({
+      color: 0xffb347, transparent: true, opacity: 0.045,
+      side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    const volCone = new THREE.Mesh(new THREE.ConeGeometry(1.45, 2.35, 20, 1, true), coneMat);
+    volCone.position.y = -2.6;
+    this.lampGroup.add(volCone);
+    this.scene.add(this.lampGroup);
+
+    // Drifting dust motes
+    const dustCount = 140;
+    const dustGeo = new THREE.BufferGeometry();
+    const dustArr = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      dustArr[i * 3] = (Math.random() - 0.5) * 3.6;
+      dustArr[i * 3 + 1] = 0.8 + Math.random() * 2.1;
+      dustArr[i * 3 + 2] = (Math.random() - 0.5) * 2.8;
+    }
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustArr, 3));
+    this.dustPoints = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffd79e, size: 0.018, transparent: true, opacity: 0.35 }));
+    this.scene.add(this.dustPoints);
+
+    // Muzzle flash light
+    this.muzzleLight = new THREE.PointLight(0xff7b29, 0, 7, 2);
+    this.scene.add(this.muzzleLight);
+  }
+
+  buildShotgun() {
+    this.gun = new THREE.Group();
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.78, metalness: 0.08 });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x22272c, roughness: 0.36, metalness: 0.86 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x121518, roughness: 0.55, metalness: 0.7 });
+
+    // Stock
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.11, 0.34), woodMat);
+    stock.position.set(0, -0.025, 0.36);
+    stock.rotation.x = 0.12;
+    stock.castShadow = true;
+    this.gun.add(stock);
+
+    // Receiver
+    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.088, 0.24), metalMat);
+    receiver.position.set(0, 0.01, 0.08);
+    receiver.castShadow = true;
+    this.gun.add(receiver);
+
+    // Main barrel
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.42, 14), metalMat);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0.032, -0.24);
+    barrel.castShadow = true;
+    this.gun.add(barrel);
+
+    // Detachable sawed-off tip
+    this.gunSawTip = new THREE.Group();
+    const tipBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.24, 14), metalMat);
+    tipBarrel.rotation.x = Math.PI / 2;
+    tipBarrel.position.set(0, 0.032, -0.57);
+    this.gunSawTip.add(tipBarrel);
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff5a40 }));
+    bead.position.set(0, 0.052, -0.67);
+    this.gunSawTip.add(bead);
+    this.gun.add(this.gunSawTip);
+
+    // Magazine tube
+    const magTube = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.38, 12), darkMat);
+    magTube.rotation.x = Math.PI / 2;
+    magTube.position.set(0, -0.004, -0.22);
+    this.gun.add(magTube);
+
+    // Pump forend
+    this.gunPump = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.19, 12), woodMat);
+    this.gunPump.rotation.x = Math.PI / 2;
+    this.gunPump.position.set(0, -0.004, -0.26);
+    this.gunPump.castShadow = true;
+    this.gun.add(this.gunPump);
+
+    // Muzzle flash cone
+    this.muzzleFlash = new THREE.Mesh(
+      new THREE.ConeGeometry(0.11, 0.32, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffaa44, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    this.muzzleFlash.rotation.x = -Math.PI / 2;
+    this.muzzleFlash.position.set(0, 0.032, -0.78);
+    this.gun.add(this.muzzleFlash);
+
+    this.gun.position.copy(this.gunTargetPos);
+    this.gun.rotation.copy(this.gunTargetRot);
+    this.gun.userData = { action: 'gun', label: 'KHẨU SHOTGUN 12-GAUGE', desc: 'Nhấn để chọn mục tiêu bắn' };
+    this.scene.add(this.gun);
+  }
+
+  buildAvatar(id, pos, rotY, visorHex, isBoss = false) {
+    const g = new THREE.Group();
+    g.position.copy(pos);
+    g.rotation.y = rotY;
+
+    const coatMat = new THREE.MeshStandardMaterial({ color: isBoss ? 0x161a1e : 0x1e252c, roughness: 0.72, metalness: 0.35 });
+    const armorMat = new THREE.MeshStandardMaterial({ color: 0x262d34, roughness: 0.45, metalness: 0.75 });
+    const visorMat = new THREE.MeshBasicMaterial({ color: visorHex });
+
+    // Torso / Armored coat
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(isBoss ? 0.68 : 0.56, isBoss ? 0.72 : 0.62, 0.32), coatMat);
+    torso.position.y = 1.05;
+    torso.castShadow = true;
+    g.add(torso);
+
+    // Shoulder pads
+    for (const sx of [-1, 1]) {
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.34), armorMat);
+      pad.position.set(sx * (isBoss ? 0.38 : 0.31), 1.34, 0);
+      g.add(pad);
+    }
+
+    // Head / Helmet
+    const head = new THREE.Group();
+    head.position.set(0, 1.56, 0);
+    const helm = new THREE.Mesh(new THREE.BoxGeometry(isBoss ? 0.32 : 0.27, isBoss ? 0.34 : 0.29, 0.3), armorMat);
+    helm.castShadow = true;
+    head.add(helm);
+
+    // Glowing Visor Slit
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(isBoss ? 0.26 : 0.21, 0.045, 0.03), visorMat);
+    visor.position.set(0, 0.02, 0.148);
+    head.add(visor);
+    g.add(head);
+
+    // Arms resting toward table
+    const armGeo = new THREE.BoxGeometry(0.11, 0.11, 0.46);
+    const leftArm = new THREE.Mesh(armGeo, coatMat);
+    leftArm.position.set(-0.32, 0.96, 0.25);
+    g.add(leftArm);
+    const rightArm = new THREE.Mesh(armGeo, coatMat);
+    rightArm.position.set(0.32, 0.96, 0.25);
+    g.add(rightArm);
+
+    g.userData = { action: 'target', targetId: id };
+    this.scene.add(g);
+    this.avatars[id] = { group: g, head, visorMat, baseVisor: visorHex, leftArm, rightArm, basePos: pos.clone(), flinch: 0, dead: false };
+  }
+
+  clearAvatars() {
+    for (const k of Object.keys(this.avatars)) {
+      this.scene.remove(this.avatars[k].group);
+    }
+    this.avatars = {};
+  }
+
+  setupSeats(seats, localId) {
+    this.clearAvatars();
+    const others = seats.filter(s => s.id !== localId);
+    const colors = [0xff5a40, 0x4b8ec4, 0x52e082, 0xffb347];
+    if (others.length === 1) {
+      this.buildAvatar(others[0].id, new THREE.Vector3(0, 0, -1.18), 0, others[0].isBot ? 0xff5a40 : 0xffb347, others[0].isBot);
+    } else if (others.length === 2) {
+      // e.g. Co-op (Boss across, teammate on left) or 3P PvP
+      const boss = others.find(o => o.isBot);
+      if (boss) {
+        this.buildAvatar(boss.id, new THREE.Vector3(0, 0, -1.2), 0, 0xff4838, true);
+        const mate = others.find(o => !o.isBot);
+        if (mate) this.buildAvatar(mate.id, new THREE.Vector3(-1.35, 0, 0.35), Math.PI / 2.2, 0x52e082, false);
+      } else {
+        this.buildAvatar(others[0].id, new THREE.Vector3(-0.72, 0, -1.15), 0.25, colors[0], false);
+        this.buildAvatar(others[1].id, new THREE.Vector3(0.72, 0, -1.15), -0.25, colors[1], false);
+      }
+    } else if (others.length >= 3) {
+      this.buildAvatar(others[0].id, new THREE.Vector3(0, 0, -1.2), 0, colors[0], false);
+      this.buildAvatar(others[1].id, new THREE.Vector3(-1.45, 0, -0.15), Math.PI / 2, colors[1], false);
+      this.buildAvatar(others[2].id, new THREE.Vector3(1.45, 0, -0.15), -Math.PI / 2, colors[2], false);
+    }
+  }
+
+  createItemMesh(type) {
+    const g = new THREE.Group();
+    const metal = new THREE.MeshStandardMaterial({ color: 0x8d9aa3, metalness: 0.85, roughness: 0.3 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x1a1e22, metalness: 0.6, roughness: 0.5 });
+    const amber = new THREE.MeshStandardMaterial({ color: 0xffb347, emissive: 0x663800, roughness: 0.3, metalness: 0.4 });
+    const red = new THREE.MeshStandardMaterial({ color: 0xd2382a, roughness: 0.45, metalness: 0.25 });
+    const blue = new THREE.MeshStandardMaterial({ color: 0x2c6ca8, roughness: 0.4, metalness: 0.5 });
+
+    if (type === 'glass') {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.01, 8, 18), metal);
+      ring.rotation.x = Math.PI / 2; ring.position.y = 0.025;
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.008, 16), new THREE.MeshStandardMaterial({ color: 0x99d6ff, transparent: true, opacity: 0.55, roughness: 0.1 }));
+      lens.position.y = 0.025;
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.012, 0.11, 8), dark);
+      handle.rotation.z = Math.PI / 2; handle.position.set(0.09, 0.02, 0);
+      g.add(ring, lens, handle);
+    } else if (type === 'beer') {
+      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.125, 14), blue);
+      can.position.y = 0.062;
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.036, 0.01, 14), metal);
+      top.position.y = 0.128;
+      g.add(can, top);
+    } else if (type === 'saw') {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.008, 0.038), metal);
+      blade.position.y = 0.012;
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.022, 0.048), red);
+      grip.position.set(0.12, 0.016, 0);
+      g.add(blade, grip);
+    } else if (type === 'cuffs') {
+      const c1 = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.009, 8, 14), metal);
+      c1.rotation.x = Math.PI / 2; c1.position.set(-0.045, 0.014, 0);
+      const c2 = c1.clone(); c2.position.x = 0.045;
+      const link = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.01, 0.012), metal);
+      link.position.y = 0.014;
+      g.add(c1, c2, link);
+    } else if (type === 'med') {
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.045, 0.11), new THREE.MeshStandardMaterial({ color: 0xe8e4da, roughness: 0.5 }));
+      pack.position.y = 0.024;
+      const cross1 = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.008, 0.014), red);
+      cross1.position.y = 0.048;
+      const cross2 = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.008, 0.045), red);
+      cross2.position.y = 0.048;
+      g.add(pack, cross1, cross2);
+    } else if (type === 'inverter') {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.045, 0.08), dark);
+      box.position.y = 0.024;
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.01, 0.02), new THREE.MeshBasicMaterial({ color: 0x4b8ec4 }));
+      led.position.set(0, 0.048, 0);
+      g.add(box, led);
+    } else if (type === 'phone') {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.025, 0.12), dark);
+      body.position.y = 0.015;
+      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.006, 0.07, 6), metal);
+      ant.rotation.x = Math.PI / 2; ant.position.set(0.018, 0.018, -0.09);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.038, 0.045), new THREE.MeshBasicMaterial({ color: 0x52e082 }));
+      scr.rotation.x = -Math.PI / 2; scr.position.set(0, 0.029, -0.02);
+      g.add(body, ant, scr);
+    } else {
+      // Adrenaline syringe
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.11, 10), amber);
+      tube.rotation.z = Math.PI / 2; tube.position.y = 0.02;
+      const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.05, 6), metal);
+      needle.rotation.z = Math.PI / 2; needle.position.set(-0.08, 0.02, 0);
+      g.add(tube, needle);
+    }
+    return g;
+  }
+
+  renderTrayItems(localSeat, oppSeat) {
+    while (this.trayItemsGroup.children.length) this.trayItemsGroup.remove(this.trayItemsGroup.children[0]);
+    this.interactables = [this.gun];
+
+    // Local player's items (front-left & front-right of table)
+    if (localSeat && localSeat.items) {
+      localSeat.items.forEach((itemType, idx) => {
+        const m = this.createItemMesh(itemType);
+        const col = idx % 4;
+        const row = Math.floor(idx / 4);
+        m.position.set(-0.88 + col * 0.24, 0.905, 0.42 + row * 0.2);
+        m.userData = { action: 'item', itemIndex: idx, itemType, label: ITEMS[itemType].name, desc: ITEMS[itemType].desc };
+        this.trayItemsGroup.add(m);
+        this.interactables.push(m);
+      });
+    }
+    // Primary opponent's items (back side of table)
+    if (oppSeat && oppSeat.items) {
+      oppSeat.items.forEach((itemType, idx) => {
+        const m = this.createItemMesh(itemType);
+        const col = idx % 4;
+        const row = Math.floor(idx / 4);
+        m.position.set(-0.88 + col * 0.24, 0.905, -0.42 - row * 0.2);
+        this.trayItemsGroup.add(m);
+      });
+    }
+  }
+
+  showChamberPreview(liveCount, blankCount) {
+    while (this.trayShellsGroup.children.length) this.trayShellsGroup.remove(this.trayShellsGroup.children[0]);
+    const total = liveCount + blankCount;
+    const brass = new THREE.MeshStandardMaterial({ color: 0xc8a24b, metalness: 0.9, roughness: 0.25 });
+    const liveMat = new THREE.MeshStandardMaterial({ color: 0xd62820, roughness: 0.4 });
+    const blankMat = new THREE.MeshStandardMaterial({ color: 0x3a7bb8, roughness: 0.4 });
+
+    for (let i = 0; i < total; i++) {
+      const isLive = i < liveCount;
+      const sh = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.055, 10), isLive ? liveMat : blankMat);
+      body.position.y = 0.035;
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.016, 10), brass);
+      rim.position.y = 0.008;
+      sh.add(body, rim);
+      sh.position.set(-((total - 1) * 0.045) / 2 + i * 0.045, 0.905, -0.18);
+      this.trayShellsGroup.add(sh);
+    }
+  }
+
+  clearChamberPreview() {
+    while (this.trayShellsGroup.children.length) this.trayShellsGroup.remove(this.trayShellsGroup.children[0]);
+  }
+
+  ejectShell(isLive) {
+    const sh = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color: isLive ? 0xd62820 : 0x3a7bb8, roughness: 0.4 });
+    const brass = new THREE.MeshStandardMaterial({ color: 0xc8a24b, metalness: 0.9, roughness: 0.25 });
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.052, 10), mat);
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.015, 10), brass);
+    r.position.y = -0.028;
+    sh.add(b, r);
+    sh.position.copy(this.gun.position).add(new THREE.Vector3(0.05, 0.06, 0));
+    this.scene.add(sh);
+    this.ejectedShells.push({
+      mesh: sh,
+      vel: new THREE.Vector3(0.75 + Math.random() * 0.45, 1.45 + Math.random() * 0.4, (Math.random() - 0.5) * 0.5),
+      rot: new THREE.Vector3(Math.random() * 14, Math.random() * 14, Math.random() * 14),
+      bounced: false,
+      life: 2.2
+    });
+  }
+
+  spawnSparks(pos, count = 18, color = 0xffb347) {
+    const mat = new THREE.MeshBasicMaterial({ color });
+    const geo = new THREE.BoxGeometry(0.014, 0.014, 0.045);
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.copy(pos);
+      this.scene.add(m);
+      this.sparks.push({
+        mesh: m,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 3.5, 0.8 + Math.random() * 2.4, (Math.random() - 0.5) * 3.5),
+        life: 0.35 + Math.random() * 0.35
+      });
+    }
+  }
+
+  updateCRT(seats, round, maxRounds, shellCount) {
+    const ctx = this.tex.crtCanvas.getContext('2d');
+    const w = 512, h = 256;
+    ctx.fillStyle = '#07120c';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(82,224,130,0.28)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
+
+    ctx.fillStyle = '#ffb347';
+    ctx.font = '700 28px "IBM Plex Mono", monospace';
+    ctx.fillText(`BERTH 09 // R${round}/${maxRounds}`, 24, 46);
+    ctx.fillStyle = '#8d9aa3';
+    ctx.fillText(`SHELLS: ${shellCount}`, 335, 46);
+
+    seats.slice(0, 4).forEach((s, idx) => {
+      const y = 92 + idx * 40;
+      ctx.fillStyle = s.hp > 0 ? '#e8e4da' : '#ff5a40';
+      ctx.font = '600 22px "IBM Plex Mono", monospace';
+      ctx.fillText(s.name.slice(0, 11).toUpperCase(), 24, y);
+      for (let p = 0; p < s.maxHp; p++) {
+        ctx.fillStyle = p < s.hp ? (s.hp <= 1 ? '#ff5a40' : '#52e082') : 'rgba(232,228,218,0.15)';
+        ctx.fillRect(215 + p * 28, y - 18, 20, 20);
+      }
+    });
+    this.tex.crtTex.needsUpdate = true;
+  }
+
+  setGunSawed(sawed) {
+    if (this.gunSawTip) this.gunSawTip.visible = !sawed;
+  }
+
+  setGunRest() {
+    this.gunTargetPos.set(0, 0.96, 0.05);
+    this.gunTargetRot.set(0, Math.PI / 2, 0);
+  }
+
+  aimGun(actorId, targetId, localId) {
+    const actorIsLocal = actorId === localId;
+    const targetIsLocal = targetId === localId;
+
+    if (actorIsLocal && targetIsLocal) {
+      // Aim at own face
+      this.gunTargetPos.set(0, 1.32, 1.48);
+      this.gunTargetRot.set(0.12, Math.PI, 0);
+      this.camTargetPos.set(0, 1.5, 2.05);
+      this.camTargetLook.set(0, 1.32, 1.1);
+    } else if (actorIsLocal && !targetIsLocal) {
+      // Aim forward at opponent
+      const av = this.avatars[targetId];
+      const tx = av ? av.basePos.x : 0;
+      const tz = av ? av.basePos.z : -1.18;
+      this.gunTargetPos.set(tx * 0.25, 1.24, 0.72);
+      const yaw = Math.atan2(tx, -tz);
+      this.gunTargetRot.set(-0.04, -yaw, 0);
+      this.camTargetPos.set(tx * 0.15, 1.52, 2.08);
+      this.camTargetLook.set(tx * 0.7, 1.25, tz);
+    } else if (!actorIsLocal && targetIsLocal) {
+      // Opponent aims at local player
+      const av = this.avatars[actorId];
+      const ax = av ? av.basePos.x : 0;
+      const az = av ? av.basePos.z : -1.18;
+      this.gunTargetPos.set(ax * 0.4, 1.22, az * 0.45);
+      const yaw = Math.atan2(-ax, 1.6 - az);
+      this.gunTargetRot.set(0.05, Math.PI - yaw, 0);
+      this.camTargetPos.set(0, 1.52, 2.15);
+      this.camTargetLook.set(ax * 0.5, 1.22, az * 0.5);
+    } else {
+      // Opponent aims at self or another opponent
+      const av = this.avatars[actorId];
+      const tv = this.avatars[targetId];
+      const ax = av ? av.basePos.x : 0;
+      const az = av ? av.basePos.z : -1.18;
+      this.gunTargetPos.set(ax * 0.6, 1.26, az * 0.7);
+      if (actorId === targetId) {
+        this.gunTargetRot.set(0.18, 0, 0);
+      } else {
+        const tx = tv ? tv.basePos.x : 0;
+        const tz = tv ? tv.basePos.z : -1.18;
+        const yaw = Math.atan2(tx - ax, -(tz - az));
+        this.gunTargetRot.set(0, -yaw, 0);
+      }
+      this.camTargetPos.set(0, 1.58, 2.25);
+      this.camTargetLook.set(ax * 0.6, 1.25, az * 0.7);
+    }
+  }
+
+  resetCamera() {
+    this.camTargetPos.set(0, 1.56, 2.22);
+    this.camTargetLook.set(0, 0.96, -0.35);
+  }
+
+  triggerBlastFX(targetId, localId) {
+    this.muzzleFlash.material.opacity = 1;
+    this.muzzleLight.position.copy(this.gun.position);
+    this.muzzleLight.intensity = 18;
+    if (Settings.shake) this.shakeAmt = 0.24;
+    this.gun.position.z += 0.14;
+
+    if (targetId === localId) {
+      const vig = document.getElementById('fx-vignette');
+      vig.style.opacity = '0.95';
+      setTimeout(() => { vig.style.opacity = '0'; }, 550);
+    } else if (this.avatars[targetId]) {
+      const av = this.avatars[targetId];
+      av.flinch = 1.0;
+      this.spawnSparks(new THREE.Vector3(av.basePos.x, 1.35, av.basePos.z + 0.15), 22, 0xff7733);
+    }
+  }
+
+  animate(dt) {
+    this.time += dt;
+
+    // Swaying overhead lamp
+    if (this.lampGroup) {
+      this.lampGroup.rotation.z = Math.sin(this.time * 0.85) * 0.045;
+      this.lampGroup.rotation.x = Math.cos(this.time * 0.62) * 0.025;
+    }
+
+    // Rain animation
+    if (this.rainDrops) {
+      const pos = this.rainDrops.geometry.attributes.position.array;
+      for (let i = 0; i < pos.length; i += 6) {
+        pos[i + 1] -= dt * 6.5;
+        pos[i + 4] -= dt * 6.5;
+        if (pos[i + 1] < 1.55) {
+          const ny = 3.25 + Math.random() * 0.4;
+          pos[i + 1] = ny;
+          pos[i + 4] = ny - 0.22;
+        }
+      }
+      this.rainDrops.geometry.attributes.position.needsUpdate = true;
+    }
+
+    // Dust motes
+    if (this.dustPoints) {
+      this.dustPoints.rotation.y = this.time * 0.04;
+    }
+
+    // Periodic distant lightning
+    this.lightningCooldown -= dt;
+    if (this.lightningCooldown <= 0) {
+      this.lightningCooldown = 11 + Math.random() * 14;
+      this.lightningLight.intensity = 7.5;
+      setTimeout(() => { this.lightningLight.intensity = 0; }, 90);
+      setTimeout(() => { this.lightningLight.intensity = 4.5; }, 160);
+      setTimeout(() => { this.lightningLight.intensity = 0; }, 240);
+      SFX.thunder();
+    }
+
+    // Muzzle flash decay
+    if (this.muzzleFlash.material.opacity > 0) {
+      this.muzzleFlash.material.opacity = Math.max(0, this.muzzleFlash.material.opacity - dt * 11);
+      this.muzzleLight.intensity = Math.max(0, this.muzzleLight.intensity - dt * 150);
+    }
+
+    // Shotgun smooth interpolation
+    if (this.gun) {
+      const k = 1 - Math.exp(-dt * 9);
+      this.gun.position.lerp(this.gunTargetPos, k);
+      this.gun.rotation.x += (this.gunTargetRot.x - this.gun.rotation.x) * k;
+      this.gun.rotation.y += (this.gunTargetRot.y - this.gun.rotation.y) * k;
+      this.gun.rotation.z += (this.gunTargetRot.z - this.gun.rotation.z) * k;
+    }
+
+    // Avatars breathing & flinch
+    for (const id of Object.keys(this.avatars)) {
+      const av = this.avatars[id];
+      av.flinch = Math.max(0, av.flinch - dt * 2.5);
+      const breath = av.dead ? 0 : Math.sin(this.time * 2.2) * 0.012;
+      av.group.position.y = (av.dead ? -0.35 : 0) + breath;
+      av.group.rotation.x = av.dead ? -0.45 : -av.flinch * 0.35;
+      av.head.rotation.y = av.dead ? 0.3 : Math.sin(this.time * 0.9 + id.length) * 0.08;
+    }
+
+    // Ejected shells physics
+    for (let i = this.ejectedShells.length - 1; i >= 0; i--) {
+      const s = this.ejectedShells[i];
+      s.life -= dt;
+      s.vel.y -= 9.8 * dt;
+      s.mesh.position.addScaledVector(s.vel, dt);
+      s.mesh.rotation.x += s.rot.x * dt;
+      s.mesh.rotation.y += s.rot.y * dt;
+      if (s.mesh.position.y < 0.915 && Math.abs(s.mesh.position.x) < 1.25 && Math.abs(s.mesh.position.z) < 0.82) {
+        s.mesh.position.y = 0.915;
+        s.vel.y = Math.abs(s.vel.y) * 0.35;
+        s.vel.x *= 0.65; s.vel.z *= 0.65;
+        if (!s.bounced) { s.bounced = true; SFX.shellBounce(); }
+      }
+      if (s.life <= 0) {
+        this.scene.remove(s.mesh);
+        this.ejectedShells.splice(i, 1);
+      }
+    }
+
+    // Sparks
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const p = this.sparks[i];
+      p.life -= dt;
+      p.vel.y -= 9.8 * dt;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      if (p.life <= 0) {
+        this.scene.remove(p.mesh);
+        this.sparks.splice(i, 1);
+      }
+    }
+
+    // Camera movement
+    if (this.mode === 'title') {
+      this.camera.position.set(Math.sin(this.time * 0.22) * 0.85, 1.55 + Math.sin(this.time * 0.35) * 0.08, 2.35);
+      this.camera.lookAt(0, 1.0, -0.35);
+    } else {
+      const k = 1 - Math.exp(-dt * 6.5);
+      this.camPos.lerp(this.camTargetPos, k);
+      this.camLook.lerp(this.camTargetLook, k);
+      this.shakeAmt = Math.max(0, this.shakeAmt - dt * 1.4);
+      const sx = (Math.random() - 0.5) * this.shakeAmt;
+      const sy = (Math.random() - 0.5) * this.shakeAmt;
+      this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z);
+      this.camera.lookAt(this.camLook);
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+/* ============================================================================
+   5. FIREBASE MULTIPLAYER MANAGER (STRICT PATHS & AUTH GUARD)
+   ============================================================================ */
+class Multiplayer {
+  constructor() {
+    this.app = null;
+    this.db = null;
+    this.auth = null;
+    this.user = null;
+    this.online = false;
+    this.appId = typeof __app_id !== 'undefined' ? __app_id : 'saltline-roulette';
+    this.roomUnsub = null;
+    this.listUnsub = null;
+    this.roomCode = null;
+  }
+
+  async init() {
+    try {
+      const cfg = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+      if (!cfg) return false;
+      this.app = initializeApp(cfg);
+      this.auth = getAuth(this.app);
+      this.db = getFirestore(this.app);
+      if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+        await signInWithCustomToken(this.auth, __initial_auth_token);
+      } else {
+        await signInAnonymously(this.auth);
+      }
+      this.user = this.auth.currentUser;
+      this.online = !!this.user;
+      return this.online;
+    } catch (e) {
+      console.warn('[MP] Offline fallback:', e);
+      this.online = false;
+      return false;
+    }
+  }
+
+  roomsCol() {
+    return collection(this.db, 'artifacts', this.appId, 'public', 'data', 'roulette_rooms');
+  }
+
+  roomDoc(code) {
+    return doc(this.db, 'artifacts', this.appId, 'public', 'data', 'roulette_rooms', code);
+  }
+
+  watchOpenRooms(mode, cb) {
+    if (!this.online || !this.user) return;
+    if (this.listUnsub) this.listUnsub();
+    this.listUnsub = onSnapshot(this.roomsCol(), snap => {
+      const list = [];
+      snap.forEach(d => {
+        const data = d.data();
+        if (data && data.status === 'lobby' && data.mode === mode) list.push(data);
+      });
+      list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      cb(list);
+    }, err => console.warn('[MP] list err', err));
+  }
+
+  stopWatchList() {
+    if (this.listUnsub) { this.listUnsub(); this.listUnsub = null; }
+  }
+
+  async createRoom(mode, playerName) {
+    if (!this.online || !this.user) return null;
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    const maxPlayers = mode === 'coop' ? 2 : 4;
+    const payload = {
+      code,
+      mode,
+      status: 'lobby',
+      hostId: this.user.uid,
+      maxPlayers,
+      players: [{ id: this.user.uid, name: playerName || 'BREACHER', ready: true }],
+      state: null,
+      seq: 0,
+      lastEvent: null,
+      pendingAction: null,
+      ping: null,
+      updatedAt: Date.now()
+    };
+    await setDoc(this.roomDoc(code), payload);
+    this.roomCode = code;
+    return payload;
+  }
+
+  async joinRoom(code, playerName) {
+    if (!this.online || !this.user) return { err: 'Chưa kết nối máy chủ.' };
+    code = code.trim().toUpperCase();
+    const ref = this.roomDoc(code);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return { err: 'Không tìm thấy mã phòng này.' };
+    const data = snap.data();
+    if (data.status !== 'lobby') return { err: 'Phòng này đã bắt đầu trận đấu.' };
+    const exists = data.players.find(p => p.id === this.user.uid);
+    if (!exists) {
+      if (data.players.length >= data.maxPlayers) return { err: 'Phòng đã đầy.' };
+      data.players.push({ id: this.user.uid, name: playerName || 'BREACHER', ready: false });
+      await updateDoc(ref, { players: data.players, updatedAt: Date.now() });
+    }
+    this.roomCode = code;
+    return { data };
+  }
+
+  watchRoom(code, cb) {
+    if (!this.online || !this.user) return;
+    if (this.roomUnsub) this.roomUnsub();
+    this.roomUnsub = onSnapshot(this.roomDoc(code), snap => {
+      if (snap.exists()) cb(snap.data());
+      else cb(null);
+    }, err => console.warn('[MP] room err', err));
+  }
+
+  async updateRoom(patch) {
+    if (!this.online || !this.user || !this.roomCode) return;
+    await updateDoc(this.roomDoc(this.roomCode), { ...patch, updatedAt: Date.now() });
+  }
+
+  async leaveRoom(currentData) {
+    if (this.roomUnsub) { this.roomUnsub(); this.roomUnsub = null; }
+    if (!this.online || !this.user || !this.roomCode) return;
+    try {
+      const ref = this.roomDoc(this.roomCode);
+      if (currentData && currentData.players) {
+        const rest = currentData.players.filter(p => p.id !== this.user.uid);
+        if (rest.length === 0) await deleteDoc(ref);
+        else {
+          const nextHost = currentData.hostId === this.user.uid ? rest[0].id : currentData.hostId;
+          await updateDoc(ref, { players: rest, hostId: nextHost, updatedAt: Date.now() });
+        }
+      }
+    } catch {}
+    this.roomCode = null;
+  }
+}
+
+/* ============================================================================
+   6. CORE GAME ENGINE (SOLO, CO-OP, PVP, LOCAL 2P)
+   ============================================================================ */
+class GameApp {
+  constructor() {
+    this.canvas = document.getElementById('view');
+    this.scene3d = new Scene3D(this.canvas);
+    this.mp = new Multiplayer();
+
+    this.mode = 'solo'; // solo | coop | pvp | local
+    this.roomData = null;
+    this.localId = 'p1';
+    this.state = null;
+    this.lastSeq = 0;
+    this.lastPingTs = 0;
+    this.busy = false;
+    this.doubleOrNothing = false;
+
+    this.stats = { shots: 0, lives: 0, dmg: 0, rounds: 0 };
+    this.commsTimer = 0;
+    this.bannerTimer = 0;
+    this.hbTimer = 0;
+
+    this.bindUI();
+    this.bindRaycast();
+    this.boot();
+  }
+
+  async boot() {
+    const msg = document.getElementById('boot-msg');
+    const fill = document.getElementById('boot-fill');
+    const setP = (t, p) => { msg.textContent = t; fill.style.width = p + '%'; };
+
+    setP('ĐANG DỰNG HẦM CẦU CẢNG 09...', 35);
+    await sleep(180);
+    setP('KẾT NỐI MẠNG LƯỚI MULTIPLAYER...', 70);
+    await this.mp.init();
+    setP('SẴN SÀNG TÁC CHIẾN', 100);
+    await sleep(220);
+
+    document.getElementById('boot').classList.add('done');
+    setTimeout(() => { document.getElementById('boot').hidden = true; }, 650);
+
+    this.loop();
+  }
+
+  loop() {
+    requestAnimationFrame(() => this.loop());
+    const dt = Math.min(0.05, this.scene3d.clock.getDelta());
+    this.scene3d.animate(dt);
+
+    if (this.commsTimer > 0) {
+      this.commsTimer -= dt;
+      if (this.commsTimer <= 0) document.getElementById('comms').classList.remove('on');
+    }
+    if (this.bannerTimer > 0) {
+      this.bannerTimer -= dt;
+      if (this.bannerTimer <= 0) document.getElementById('hud-banner').classList.remove('on');
+    }
+
+    // Dynamic heartbeat when local player is at 1 HP
+    if (this.state && this.state.phase === 'playing') {
+      const me = this.getSeat(this.localId);
+      if (me && me.hp === 1) {
+        this.hbTimer -= dt;
+        if (this.hbTimer <= 0) {
+          this.hbTimer = 0.95;
+          SFX.heartbeat();
+        }
+      }
+    }
+  }
+
+  /* ---- UI Helpers ---- */
+  setScreen(name) {
+    const m = document.getElementById('menu');
+    m.dataset.screen = name;
+    m.classList.toggle('open', name !== 'none');
+    this.scene3d.mode = name === 'title' ? 'title' : 'game';
+  }
+
+  showComms(who, text, secs = 3.8) {
+    document.getElementById('comms-who').textContent = who;
+    document.getElementById('comms-text').textContent = text;
+    document.getElementById('comms').classList.add('on');
+    this.commsTimer = secs;
+  }
+
+  showBanner(text, cls = '', secs = 1.8) {
+    const el = document.getElementById('hud-banner');
+    el.textContent = text;
+    el.className = 'h-banner on ' + cls;
+    this.bannerTimer = secs;
+  }
+
+  openSubModal(k, title, desc, options) {
+    document.getElementById('sm-k').textContent = k;
+    document.getElementById('sm-title').textContent = title;
+    document.getElementById('sm-desc').textContent = desc || '';
+    const list = document.getElementById('sm-list');
+    list.innerHTML = '';
+    options.forEach(opt => {
+      const b = document.createElement('button');
+      b.className = 'btn ' + (opt.cls || '');
+      b.textContent = opt.label;
+      b.onclick = () => {
+        SFX.uiClick();
+        this.closeSubModal();
+        opt.onClick();
+      };
+      list.appendChild(b);
+    });
+    document.getElementById('sub-modal').classList.add('on');
+  }
+
+  closeSubModal() {
+    document.getElementById('sub-modal').classList.remove('on');
+  }
+
+  /* ---- Bind UI Events ---- */
+  bindUI() {
+    // Mode cards
+    document.querySelectorAll('.mode-card').forEach(btn => {
+      btn.onclick = () => {
+        SFX.uiClick();
+        const m = btn.dataset.mode;
+        if (m === 'solo') this.startOffline('solo');
+        else if (m === 'local') this.startOffline('local');
+        else this.openLobby(m);
+      };
+    });
+
+    // Settings & Guide drawer
+    const panel = document.getElementById('panel');
+    const openPanel = tab => {
+      SFX.uiClick();
+      panel.hidden = false;
+      document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === tab)));
+      document.querySelectorAll('.panel-b').forEach(p => p.hidden = p.dataset.pane !== tab);
+    };
+    document.getElementById('btn-open-settings').onclick = () => openPanel('settings');
+    document.getElementById('btn-open-guide').onclick = () => openPanel('guide');
+    document.getElementById('btn-hud-settings').onclick = () => openPanel('settings');
+    document.getElementById('btn-hud-guide').onclick = () => openPanel('guide');
+    document.getElementById('btn-close-panel').onclick = () => { SFX.uiClick(); panel.hidden = true; };
+
+    document.querySelectorAll('.tab').forEach(t => {
+      t.onclick = () => openPanel(t.dataset.tab);
+    });
+
+    document.querySelectorAll('#seg-quality button').forEach(b => {
+      b.onclick = () => {
+        SFX.uiClick();
+        Settings.quality = b.dataset.q;
+        document.querySelectorAll('#seg-quality button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        this.scene3d.applyQuality();
+      };
+    });
+
+    const slVol = document.getElementById('sl-vol');
+    slVol.oninput = () => {
+      Settings.volume = +slVol.value / 100;
+      document.getElementById('out-vol').textContent = slVol.value + '%';
+      SFX.updateVolumes();
+    };
+    const slAmb = document.getElementById('sl-amb');
+    slAmb.oninput = () => {
+      Settings.ambience = +slAmb.value / 100;
+      document.getElementById('out-amb').textContent = slAmb.value + '%';
+      SFX.updateVolumes();
+    };
+    const togShake = document.getElementById('tog-shake');
+    togShake.onclick = () => {
+      SFX.uiClick();
+      Settings.shake = !Settings.shake;
+      togShake.setAttribute('aria-pressed', String(Settings.shake));
+      togShake.querySelector('span').textContent = Settings.shake ? 'BẬT' : 'TẮT';
+    };
+
+    // HUD quit & submodal cancel
+    document.getElementById('btn-hud-quit').onclick = () => {
+      SFX.uiClick();
+      this.quitToTitle();
+    };
+    document.getElementById('sm-cancel').onclick = () => { SFX.uiClick(); this.closeSubModal(); };
+
+    // Co-op quick pings
+    document.querySelectorAll('.ping-btn').forEach(b => {
+      b.onclick = () => {
+        SFX.uiClick();
+        const text = b.dataset.ping;
+        const me = this.getSeat(this.localId);
+        const who = (me ? me.name : 'BREACHER') + ' // RADIO';
+        if (this.isOnline()) {
+          this.mp.updateRoom({ ping: { who, text, ts: Date.now() } });
+        } else {
+          this.showComms(who, text, 3.2);
+        }
+      };
+    });
+
+    // Lobby controls
+    document.getElementById('btn-lobby-back').onclick = () => {
+      SFX.uiClick();
+      this.mp.stopWatchList();
+      this.setScreen('title');
+    };
+    document.getElementById('btn-create-room').onclick = async () => {
+      SFX.uiClick();
+      const name = document.getElementById('inp-name').value.trim().toUpperCase() || 'BREACHER';
+      const room = await this.mp.createRoom(this.mode, name);
+      if (room) this.enterOnlineRoom(room.code);
+    };
+    document.getElementById('btn-join-room').onclick = async () => {
+      SFX.uiClick();
+      const code = document.getElementById('inp-code').value.trim().toUpperCase();
+      const name = document.getElementById('inp-name').value.trim().toUpperCase() || 'BREACHER';
+      if (code.length < 4) return;
+      const res = await this.mp.joinRoom(code, name);
+      if (res.err) this.showComms('HỆ THỐNG', res.err, 3.5);
+      else this.enterOnlineRoom(code);
+    };
+    document.getElementById('btn-copy-code').onclick = () => {
+      SFX.uiClick();
+      const code = document.getElementById('room-code-display').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+      document.getElementById('btn-copy-code').textContent = 'ĐÃ CHÉP!';
+      setTimeout(() => { document.getElementById('btn-copy-code').textContent = 'SAO CHÉP'; }, 1400);
+    };
+    document.getElementById('btn-leave-room').onclick = async () => {
+      SFX.uiClick();
+      await this.mp.leaveRoom(this.roomData);
+      this.roomData = null;
+      document.getElementById('lobby-setup').style.display = '';
+      document.getElementById('lobby-room').style.display = 'none';
+      document.getElementById('lobby-back-wrap').style.display = '';
+    };
+    document.getElementById('btn-ready-online').onclick = async () => {
+      SFX.uiClick();
+      if (!this.roomData) return;
+      const players = this.roomData.players.map(p => p.id === this.mp.user.uid ? { ...p, ready: !p.ready } : p);
+      await this.mp.updateRoom({ players });
+    };
+    document.getElementById('btn-start-online').onclick = async () => {
+      SFX.uiClick();
+      if (!this.roomData || this.roomData.hostId !== this.mp.user.uid) return;
+      if (this.roomData.players.length < 2) {
+        this.showComms('LOBBY', 'Cần ít nhất 2 người chơi để bắt đầu!', 3);
+        return;
+      }
+      const initState = this.createMatchState(this.mode, this.roomData.players);
+      await this.mp.updateRoom({ status: 'playing', state: initState, seq: 1, lastEvent: { type: 'start', ts: Date.now() } });
+    };
+
+    // Handoff & Debrief
+    document.getElementById('btn-handoff-go').onclick = () => {
+      SFX.uiClick();
+      this.setScreen('none');
+      document.getElementById('hud').classList.add('on');
+      this.refreshHUD();
+    };
+    document.getElementById('btn-play-again').onclick = () => {
+      SFX.uiClick();
+      this.doubleOrNothing = false;
+      if (this.isOnline()) {
+        if (this.roomData && this.roomData.hostId === this.mp.user.uid) {
+          const st = this.createMatchState(this.mode, this.roomData.players);
+          this.mp.updateRoom({ status: 'playing', state: st, seq: (this.roomData.seq || 0) + 1, lastEvent: { type: 'start', ts: Date.now() } });
+        }
+      } else {
+        this.startOffline(this.mode);
+      }
+    };
+    document.getElementById('btn-double-nothing').onclick = () => {
+      SFX.uiClick();
+      this.doubleOrNothing = true;
+      this.startOffline('solo', true);
+    };
+    document.getElementById('btn-back-title').onclick = () => {
+      SFX.uiClick();
+      this.quitToTitle();
+    };
+  }
+
+  bindRaycast() {
+    this.canvas.addEventListener('pointermove', e => {
+      if (!this.state || this.state.phase !== 'playing') return;
+      const rect = this.canvas.getBoundingClientRect();
+      this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      this.raycaster.setFromCamera(this.pointer, this.scene3d.camera);
+      const hits = this.raycaster.intersectObjects(this.scene3d.interactables, true);
+      const tip = document.getElementById('hud-tip');
+      if (hits.length) {
+        let obj = hits[0].object;
+        while (obj && !obj.userData.action && obj.parent) obj = obj.parent;
+        if (obj && obj.userData.action) {
+          this.hovered = obj;
+          this.canvas.style.cursor = 'pointer';
+          tip.innerHTML = `${obj.userData.label}<small>${obj.userData.desc || ''}</small>`;
+          tip.classList.add('on');
+          return;
+        }
+      }
+      this.hovered = null;
+      this.canvas.style.cursor = 'default';
+      tip.classList.remove('on');
+    });
+
+    this.canvas.addEventListener('click', () => {
+      if (!this.hovered || this.busy || !this.isMyTurn()) return;
+      const ud = this.hovered.userData;
+      if (ud.action === 'gun') {
+        SFX.uiClick();
+        this.promptShootTarget();
+      } else if (ud.action === 'item') {
+        SFX.uiClick();
+        this.triggerUseItem(ud.itemIndex);
+      }
+    });
+  }
+
+  /* ---- Lobby & Online Sync ---- */
+  openLobby(mode) {
+    this.mode = mode;
+    document.getElementById('lobby-title').textContent = mode === 'coop' ? 'CO-OP ĐỒNG ĐỘI VS BOSS' : 'PVP ĐẤU SINH TỬ (2–4P)';
+    const conn = document.getElementById('lobby-conn');
+    if (this.mp.online) {
+      conn.className = 'l-status ok';
+      conn.innerHTML = '<i></i><span>ONLINE // FIREBASE SẴN SÀNG</span>';
+      document.getElementById('btn-create-room').disabled = false;
+      document.getElementById('btn-join-room').disabled = false;
+      this.mp.watchOpenRooms(mode, list => {
+        const el = document.getElementById('lobby-open-rooms');
+        if (!list.length) {
+          el.innerHTML = '<div class="l-room-item" style="color:var(--steel);">Chưa có phòng nào đang mở.</div>';
+          return;
+        }
+        el.innerHTML = '';
+        list.forEach(r => {
+          const row = document.createElement('div');
+          row.className = 'l-room-item';
+          row.innerHTML = `<span><b>${r.code}</b> · ${r.players[0]?.name || 'HOST'} (${r.players.length}/${r.maxPlayers})</span>`;
+          const jb = document.createElement('button');
+          jb.className = 'btn small';
+          jb.textContent = 'VÀO';
+          jb.onclick = async () => {
+            SFX.uiClick();
+            const name = document.getElementById('inp-name').value.trim().toUpperCase() || 'BREACHER';
+            const res = await this.mp.joinRoom(r.code, name);
+            if (!res.err) this.enterOnlineRoom(r.code);
+          };
+          row.appendChild(jb);
+          el.appendChild(row);
+        });
+      });
+    } else {
+      conn.className = 'l-status err';
+      conn.innerHTML = '<i></i><span>OFFLINE // KHÔNG CÓ CẤU HÌNH FIREBASE</span>';
+      document.getElementById('btn-create-room').disabled = true;
+      document.getElementById('btn-join-room').disabled = true;
+    }
+    document.getElementById('lobby-setup').style.display = '';
+    document.getElementById('lobby-room').style.display = 'none';
+    document.getElementById('lobby-back-wrap').style.display = '';
+    this.setScreen('lobby');
+  }
+
+  enterOnlineRoom(code) {
+    this.mp.stopWatchList();
+    this.localId = this.mp.user.uid;
+    document.getElementById('lobby-setup').style.display = 'none';
+    document.getElementById('lobby-room').style.display = '';
+    document.getElementById('lobby-back-wrap').style.display = 'none';
+    document.getElementById('room-code-display').textContent = code;
+
+    this.mp.watchRoom(code, data => {
+      if (!data) {
+        this.quitToTitle();
+        return;
+      }
+      this.roomData = data;
+
+      // Sync quick-comms pings
+      if (data.ping && data.ping.ts > this.lastPingTs) {
+        this.lastPingTs = data.ping.ts;
+        this.showComms(data.ping.who, data.ping.text, 3.5);
+        SFX.itemSfx('phone');
+      }
+
+      if (data.status === 'lobby') {
+        this.renderRoomRoster(data);
+      } else if (data.status === 'playing' && data.state) {
+        const isNewSeq = data.seq !== this.lastSeq;
+        if (isNewSeq) {
+          this.lastSeq = data.seq;
+          this.handleRemoteState(data.state, data.lastEvent);
+        }
+        // Host processes pending client actions
+        if (data.hostId === this.mp.user.uid && data.pendingAction && !this.busy) {
+          const act = data.pendingAction;
+          this.mp.updateRoom({ pendingAction: null }).then(() => {
+            this.executeAction(act);
+          });
+        }
+      }
+    });
+  }
+
+  renderRoomRoster(data) {
+    document.getElementById('room-count').textContent = data.players.length;
+    document.getElementById('room-max').textContent = data.maxPlayers;
+    const isHost = data.hostId === this.mp.user.uid;
+    document.getElementById('btn-start-online').style.display = isHost ? '' : 'none';
+    document.getElementById('btn-ready-online').style.display = isHost ? 'none' : '';
+    const el = document.getElementById('room-roster');
+    el.innerHTML = '';
+    data.players.forEach(p => {
+      const row = document.createElement('div');
+      row.className = 'l-seat' + (p.ready ? ' ready' : '');
+      row.innerHTML = `<span>${p.name}${p.id === this.mp.user.uid ? ' (BẠN)' : ''}</span><span class="tag">${p.id === data.hostId ? 'CHỦ PHÒNG' : (p.ready ? 'SẴN SÀNG' : 'ĐANG CHỜ')}</span>`;
+      el.appendChild(row);
+    });
+  }
+
+  isOnline() {
+    return (this.mode === 'coop' || this.mode === 'pvp') && this.mp.online && !!this.mp.roomCode;
+  }
+
+  isHost() {
+    return !this.isOnline() || (this.roomData && this.roomData.hostId === this.mp.user.uid);
+  }
+
+  /* ---- Match State Creation ---- */
+  createMatchState(mode, players, endless = false) {
+    const seats = [];
+    if (mode === 'solo') {
+      seats.push({ id: 'p1', name: 'BREACHER', team: 'A', isBot: false, hp: 2, maxHp: 2, items: [], cuffed: false, sawed: false });
+      seats.push({ id: 'boss', name: 'HARBORMASTER', team: 'B', isBot: true, hp: 2, maxHp: 2, items: [], cuffed: false, sawed: false });
+    } else if (mode === 'local') {
+      seats.push({ id: 'p1', name: 'BREACHER 1', team: 'p1', isBot: false, hp: 4, maxHp: 4, items: [], cuffed: false, sawed: false });
+      seats.push({ id: 'p2', name: 'BREACHER 2', team: 'p2', isBot: false, hp: 4, maxHp: 4, items: [], cuffed: false, sawed: false });
+    } else if (mode === 'coop') {
+      players.forEach((p, idx) => {
+        seats.push({ id: p.id, name: p.name, team: 'A', isBot: false, hp: 3, maxHp: 3, items: [], cuffed: false, sawed: false });
+      });
+      seats.push({ id: 'boss', name: 'BOSS HARBORMASTER', team: 'B', isBot: true, hp: 4, maxHp: 4, items: [], cuffed: false, sawed: false });
+    } else {
+      // PvP 2-4P
+      players.forEach(p => {
+        seats.push({ id: p.id, name: p.name, team: p.id, isBot: false, hp: 4, maxHp: 4, items: [], cuffed: false, sawed: false });
+      });
+    }
+
+    const st = {
+      mode,
+      endless: !!endless,
+      round: 1,
+      maxRounds: 3,
+      phase: 'playing',
+      seats,
+      turnIndex: 0,
+      shells: [], // array of 'live' | 'blank'
+      knownShell: null, // for AI memory
+      winnerTeam: null
+    };
+    this.setupRound(st, 1);
+    return st;
+  }
+
+  setupRound(st, roundNum) {
+    st.round = roundNum;
+    const baseHp = st.mode === 'solo' ? (roundNum === 1 ? 2 : roundNum === 2 ? 4 : 6)
+      : st.mode === 'coop' ? (roundNum === 1 ? 3 : roundNum === 2 ? 4 : 5)
+      : 4;
+    const bossHp = st.mode === 'coop' ? (roundNum === 1 ? 4 : roundNum === 2 ? 6 : 8) : baseHp;
+
+    st.seats.forEach(s => {
+      s.maxHp = s.isBot && st.mode === 'coop' ? bossHp : baseHp;
+      s.hp = s.maxHp;
+      s.items = [];
+      s.cuffed = false;
+      s.sawed = false;
+    });
+    st.turnIndex = 0;
+    this.reloadChamber(st, roundNum > 1 || st.mode !== 'solo');
+  }
+
+  reloadChamber(st, giveItems = true) {
+    const total = st.round === 1 && st.mode === 'solo' ? randInt(3, 5) : randInt(4, 8);
+    const liveCount = Math.max(1, Math.min(total - 1, Math.floor(total / 2) + (Math.random() < 0.45 ? 1 : 0)));
+    const blankCount = total - liveCount;
+    const arr = [];
+    for (let i = 0; i < liveCount; i++) arr.push('live');
+    for (let i = 0; i < blankCount; i++) arr.push('blank');
+    st.shells = shuffle(arr);
+    st.lastLoad = { live: liveCount, blank: blankCount };
+    st.knownShell = null;
+
+    if (giveItems) {
+      const perSeat = st.round === 1 ? 2 : st.round === 2 ? 3 : 4;
+      st.seats.forEach(s => {
+        if (s.hp <= 0) return;
+        for (let i = 0; i < perSeat && s.items.length < 8; i++) {
+          s.items.push(ITEM_KEYS[Math.floor(Math.random() * ITEM_KEYS.length)]);
+        }
+      });
+    }
+  }
+
+  startOffline(mode, endless = false) {
+    this.mode = mode;
+    this.localId = 'p1';
+    this.stats = { shots: 0, lives: 0, dmg: 0, rounds: 0 };
+    this.state = this.createMatchState(mode, [], endless);
+    this.setScreen('none');
+    document.getElementById('hud').classList.add('on');
+    this.scene3d.setupSeats(this.state.seats, this.localId);
+    this.playReloadSequence();
+  }
+
+  quitToTitle() {
+    this.busy = false;
+    this.closeSubModal();
+    if (this.isOnline()) this.mp.leaveRoom(this.roomData);
+    this.roomData = null;
+    this.state = null;
+    document.getElementById('hud').classList.remove('on');
+    this.scene3d.clearAvatars();
+    this.scene3d.clearChamberPreview();
+    this.setScreen('title');
+  }
+
+  /* ---- State Helpers ---- */
+  getSeat(id) {
+    return this.state ? this.state.seats.find(s => s.id === id) : null;
+  }
+
+  getCurrentSeat() {
+    return this.state ? this.state.seats[this.state.turnIndex] : null;
+  }
+
+  isMyTurn() {
+    if (!this.state || this.state.phase !== 'playing') return false;
+    const cur = this.getCurrentSeat();
+    return cur && cur.id === this.localId && !cur.isBot && cur.hp > 0;
+  }
+
+  /* ---- Visual Reload Sequence ---- */
+  async playReloadSequence() {
+    this.busy = true;
+    const { live, blank } = this.state.lastLoad || { live: 2, blank: 2 };
+    this.scene3d.setGunRest();
+    this.scene3d.resetCamera();
+    this.scene3d.setGunSawed(false);
+    this.scene3d.showChamberPreview(live, blank);
+    this.refreshHUD();
+
+    this.showBanner(`NẠP ĐẠN: ${live} THẬT · ${blank} GIẢ`, '', 2.3);
+    this.showComms('BERTH 09 // NẠP ĐẠN', `${live} viên Đạn Thật (Đỏ) và ${blank} viên Đạn Giả (Xanh) đã được xáo trộn vào băng.`, 3.5);
+    for (let i = 0; i < Math.min(live + blank, 6); i++) {
+      SFX.shellLoad();
+      await sleep(160);
+    }
+    await sleep(950);
+    this.scene3d.clearChamberPreview();
+    SFX.rack();
+    this.busy = false;
+    this.refreshHUD();
+    this.checkBotTurn();
+  }
+
+  /* ---- Action Dispatch (Local or Online) ---- */
+  dispatchAction(act) {
+    if (this.busy) return;
+    if (this.isOnline() && !this.isHost()) {
+      this.mp.updateRoom({ pendingAction: act });
+    } else {
+      this.executeAction(act);
+    }
+  }
+
+  async executeAction(act) {
+    if (!this.state || this.state.phase !== 'playing' || this.busy) return;
+    const actor = this.getCurrentSeat();
+    if (!actor || actor.id !== act.actorId) return;
+
+    let ev = null;
+    if (act.type === 'shoot') {
+      const target = this.getSeat(act.targetId);
+      if (!target || !this.state.shells.length) return;
+      const shell = this.state.shells.shift();
+      this.state.knownShell = null;
+      const dmg = shell === 'live' ? (actor.sawed ? 2 : 1) : 0;
+      const wasSawed = actor.sawed;
+      actor.sawed = false;
+
+      if (shell === 'live') {
+        target.hp = Math.max(0, target.hp - dmg);
+        this.stats.lives++;
+        if (actor.id === this.localId) this.stats.dmg += dmg;
+      }
+      if (actor.id === this.localId) this.stats.shots++;
+
+      const keepTurn = (shell === 'blank' && target.id === actor.id);
+      ev = { type: 'shoot', actorId: actor.id, targetId: target.id, shell, dmg, wasSawed, keepTurn, ts: Date.now() };
+
+      // Check round end or next turn
+      const roundRes = this.checkRoundOutcome();
+      if (roundRes) {
+        ev.roundOutcome = roundRes;
+      } else {
+        if (!keepTurn) this.advanceTurn();
+        if (this.state.shells.length === 0) {
+          this.reloadChamber(this.state, true);
+          ev.reloaded = true;
+        }
+      }
+    } else if (act.type === 'item') {
+      const itemType = actor.items[act.itemIndex];
+      if (!itemType) return;
+      actor.items.splice(act.itemIndex, 1);
+      ev = this.resolveItemEffect(actor, itemType, act);
+    }
+
+    if (!ev) return;
+
+    if (this.isOnline()) {
+      const nextSeq = (this.roomData?.seq || 0) + 1;
+      this.lastSeq = nextSeq;
+      await this.mp.updateRoom({ state: this.state, seq: nextSeq, lastEvent: ev });
+      await this.playEvent(ev);
+    } else {
+      await this.playEvent(ev);
+    }
+  }
+
+  resolveItemEffect(actor, itemType, act) {
+    const ev = { type: 'item', actorId: actor.id, itemType, ts: Date.now() };
+    if (itemType === 'glass') {
+      ev.peek = this.state.shells[0] || 'blank';
+      if (actor.isBot) this.state.knownShell = ev.peek;
+    } else if (itemType === 'beer') {
+      ev.ejected = this.state.shells.shift() || 'blank';
+      this.state.knownShell = null;
+      if (this.state.shells.length === 0) {
+        this.reloadChamber(this.state, true);
+        ev.reloaded = true;
+      }
+    } else if (itemType === 'saw') {
+      actor.sawed = true;
+    } else if (itemType === 'cuffs') {
+      const target = this.getSeat(act.targetId);
+      if (target) { target.cuffed = true; ev.targetId = target.id; }
+    } else if (itemType === 'med') {
+      const target = this.getSeat(act.targetId || actor.id);
+      if (target) {
+        const wasDown = target.hp <= 0;
+        target.hp = Math.min(target.maxHp, target.hp + 1);
+        ev.targetId = target.id;
+        ev.revived = wasDown;
+      }
+    } else if (itemType === 'inverter') {
+      if (this.state.shells.length > 0) {
+        this.state.shells[0] = this.state.shells[0] === 'live' ? 'blank' : 'live';
+        if (this.state.knownShell) this.state.knownShell = this.state.knownShell === 'live' ? 'blank' : 'live';
+      }
+    } else if (itemType === 'phone') {
+      const len = this.state.shells.length;
+      if (len > 0) {
+        const idx = len > 1 ? randInt(1, len - 1) : 0;
+        ev.phoneIdx = idx + 1;
+        ev.phoneShell = this.state.shells[idx];
+      }
+    } else if (itemType === 'adrenaline') {
+      const target = this.getSeat(act.targetId);
+      if (target && target.items.length > 0) {
+        const stolenIdx = act.stolenIndex ?? 0;
+        const stolen = target.items.splice(stolenIdx, 1)[0];
+        ev.targetId = target.id;
+        ev.stolen = stolen;
+        // Immediately apply stolen item if simple
+        if (stolen === 'saw') actor.sawed = true;
+        else if (stolen === 'med') actor.hp = Math.min(actor.maxHp, actor.hp + 1);
+        else if (stolen === 'beer' && this.state.shells.length) {
+          ev.ejected = this.state.shells.shift();
+          if (this.state.shells.length === 0) { this.reloadChamber(this.state, true); ev.reloaded = true; }
+        } else if (stolen === 'glass') ev.peek = this.state.shells[0];
+        else if (stolen === 'inverter' && this.state.shells.length) {
+          this.state.shells[0] = this.state.shells[0] === 'live' ? 'blank' : 'live';
+        } else if (stolen === 'cuffs') target.cuffed = true;
+      }
+    }
+    return ev;
+  }
+
+  advanceTurn() {
+    const n = this.state.seats.length;
+    for (let step = 0; step < n * 2; step++) {
+      this.state.turnIndex = (this.state.turnIndex + 1) % n;
+      const s = this.state.seats[this.state.turnIndex];
+      if (s.hp <= 0) continue;
+      if (s.cuffed) {
+        s.cuffed = false;
+        continue;
+      }
+      return;
+    }
+  }
+
+  checkRoundOutcome() {
+    const aliveTeams = new Set(this.state.seats.filter(s => s.hp > 0).map(s => s.team));
+    if (aliveTeams.size <= 1) {
+      const winnerTeam = [...aliveTeams][0] || null;
+      return { winnerTeam };
+    }
+    return null;
+  }
+
+  /* ---- Remote State Receiver ---- */
+  async handleRemoteState(newState, ev) {
+    this.state = newState;
+    if (ev && ev.type === 'start') {
+      this.setScreen('none');
+      document.getElementById('hud').classList.add('on');
+      this.scene3d.setupSeats(this.state.seats, this.localId);
+      await this.playReloadSequence();
+      return;
+    }
+    if (ev) await this.playEvent(ev);
+  }
+
+  /* ---- Event Choreography (3D Anim + Audio + HUD) ---- */
+  async playEvent(ev) {
+    this.busy = true;
+    const actor = this.getSeat(ev.actorId);
+
+    if (ev.type === 'shoot') {
+      const target = this.getSeat(ev.targetId);
+      this.scene3d.setGunSawed(ev.wasSawed);
+      this.scene3d.aimGun(ev.actorId, ev.targetId, this.localId);
+      this.showComms(actor.name, ev.targetId === ev.actorId ? 'Đang chĩa nòng súng vào chính mình...' : `Đang ngắm bắn ${target.name}...`, 1.4);
+      await sleep(850);
+
+      if (ev.shell === 'live') {
+        SFX.shotLive(ev.wasSawed);
+        this.scene3d.triggerBlastFX(ev.targetId, this.localId);
+        this.scene3d.ejectShell(true);
+        this.showBanner(`ĐẠN THẬT! -${ev.dmg} HP`, 'live', 1.8);
+        if (ev.targetId === this.localId) SFX.tinnitus();
+        if (target.hp <= 0 && this.scene3d.avatars[target.id]) {
+          this.scene3d.avatars[target.id].dead = true;
+        }
+      } else {
+        SFX.shotBlank();
+        this.scene3d.ejectShell(false);
+        this.showBanner(ev.keepTurn ? 'ĐẠN GIẢ · THÊM LƯỢT!' : 'ĐẠN GIẢ · TRƯỢT', 'blank', 1.6);
+      }
+
+      await sleep(950);
+      this.scene3d.setGunSawed(false);
+      this.scene3d.setGunRest();
+      this.scene3d.resetCamera();
+      this.refreshHUD();
+
+      // Handle round / match completion
+      if (ev.roundOutcome) {
+        await this.handleRoundEnd(ev.roundOutcome.winnerTeam);
+        this.busy = false;
+        return;
+      }
+
+      if (ev.reloaded) {
+        await this.playReloadSequence();
+        return;
+      }
+
+      // Local 2P handoff
+      if (this.mode === 'local' && !ev.keepTurn) {
+        const nextSeat = this.getCurrentSeat();
+        if (nextSeat && nextSeat.id !== this.localId) {
+          this.localId = nextSeat.id;
+          this.scene3d.setupSeats(this.state.seats, this.localId);
+          document.getElementById('hud').classList.remove('on');
+          document.getElementById('handoff-title').textContent = `LƯỢT CỦA ${nextSeat.name}`;
+          this.setScreen('handoff');
+          this.busy = false;
+          return;
+        }
+      }
+    } else if (ev.type === 'item') {
+      SFX.itemSfx(ev.itemType);
+      const itemDef = ITEMS[ev.itemType];
+      if (ev.itemType === 'glass') {
+        if (ev.actorId === this.localId) {
+          const txt = ev.peek === 'live' ? 'ĐẠN THẬT (ĐỎ)' : 'ĐẠN GIẢ (XANH)';
+          this.showBanner(`SOI NÒNG: ${txt}`, ev.peek, 2.2);
+          this.showComms('KÍNH LÚP', `Viên hiện tại trong nòng là ${txt}.`, 3.5);
+        } else {
+          this.showComms(actor.name, `Đã dùng Kính Lúp soi bí mật nòng súng.`, 2.8);
+        }
+      } else if (ev.itemType === 'beer') {
+        SFX.rack();
+        this.scene3d.ejectShell(ev.ejected === 'live');
+        const txt = ev.ejected === 'live' ? 'ĐẠN THẬT' : 'ĐẠN GIẢ';
+        this.showBanner(`ĐẨY RA: ${txt}`, ev.ejected, 1.8);
+        this.showComms(actor.name, `Uống Lon Bia và đẩy viên ${txt} ra ngoài.`, 3.0);
+        await sleep(700);
+        if (ev.reloaded) { await this.playReloadSequence(); return; }
+      } else if (ev.itemType === 'saw') {
+        this.scene3d.setGunSawed(true);
+        this.scene3d.spawnSparks(this.scene3d.gun.position, 20, 0xffc977);
+        this.showBanner('CƯA NÒNG · 2X SÁT THƯƠNG', 'live', 1.8);
+        this.showComms(actor.name, 'Đã cưa ngắn nòng súng! Phát đạn thật kế tiếp gây 2 sát thương.', 3.2);
+      } else if (ev.itemType === 'cuffs') {
+        const t = this.getSeat(ev.targetId);
+        this.showBanner(`${t?.name || 'MỤC TIÊU'} BỊ CÒNG!`, '', 1.8);
+        this.showComms(actor.name, `Đã còng tay ${t?.name}. Họ sẽ mất lượt kế tiếp.`, 3.0);
+      } else if (ev.itemType === 'med') {
+        const t = this.getSeat(ev.targetId);
+        if (ev.revived) {
+          SFX.defibShock();
+          if (this.scene3d.avatars[t.id]) this.scene3d.avatars[t.id].dead = false;
+          this.showBanner(`HỒI SINH ${t.name}!`, 'blank', 2.2);
+        } else {
+          this.showComms(actor.name, `Dùng Med-Stim hồi +1 HP cho ${t?.name}.`, 2.6);
+        }
+      } else if (ev.itemType === 'inverter') {
+        this.scene3d.spawnSparks(this.scene3d.gun.position, 14, 0x4b8ec4);
+        this.showComms(actor.name, 'Đã kích hoạt Bộ Đảo Cực lên viên đạn trong nòng!', 3.0);
+      } else if (ev.itemType === 'phone') {
+        if (ev.actorId === this.localId && ev.phoneIdx) {
+          const txt = ev.phoneShell === 'live' ? 'ĐẠN THẬT' : 'ĐẠN GIẢ';
+          this.showComms('ĐIỆN THOẠI CŨ // TÍN HIỆU', `"...Viên thứ ${ev.phoneIdx} trong băng là ${txt}..."`, 4.2);
+        } else {
+          this.showComms(actor.name, 'Nghe tín hiệu từ Điện Thoại Cũ.', 2.6);
+        }
+      } else if (ev.itemType === 'adrenaline') {
+        const t = this.getSeat(ev.targetId);
+        this.showComms(actor.name, `Tiêm Adrenaline, cướp và dùng ${ITEMS[ev.stolen]?.name || 'vật phẩm'} của ${t?.name}!`, 3.2);
+        if (ev.reloaded) { await this.playReloadSequence(); return; }
+      }
+      await sleep(650);
+    }
+
+    this.busy = false;
+    this.refreshHUD();
+    this.checkBotTurn();
+  }
+
+  async handleRoundEnd(winnerTeam) {
+    const me = this.getSeat(this.localId);
+    const iWonRound = me && me.team === winnerTeam;
+
+    // Defibrillator blackout sequence if advancing to next round
+    if (iWonRound && this.state.round < this.state.maxRounds && (this.mode === 'solo' || this.mode === 'coop')) {
+      this.stats.rounds++;
+      const bo = document.getElementById('fx-blackout');
+      document.getElementById('ecg-text').textContent = `HOÀN THÀNH VÒNG ${this.state.round} // CHUYỂN VÒNG ${this.state.round + 1}...`;
+      bo.style.opacity = '1';
+      SFX.flatline();
+      await sleep(1100);
+      SFX.defibShock();
+      await sleep(750);
+      const fl = document.getElementById('fx-flash');
+      fl.style.opacity = '0.9';
+      bo.style.opacity = '0';
+      setTimeout(() => { fl.style.opacity = '0'; }, 180);
+
+      if (this.isHost()) {
+        this.setupRound(this.state, this.state.round + 1);
+        for (const id of Object.keys(this.scene3d.avatars)) this.scene3d.avatars[id].dead = false;
+        if (this.isOnline()) {
+          const nextSeq = (this.roomData?.seq || 0) + 1;
+          this.lastSeq = nextSeq;
+          await this.mp.updateRoom({ state: this.state, seq: nextSeq, lastEvent: { type: 'start', ts: Date.now() } });
+        }
+        await this.playReloadSequence();
+      }
+      return;
+    }
+
+    // Match finished
+    if (iWonRound) this.stats.rounds++;
+    this.state.phase = 'ended';
+    document.getElementById('hud').classList.remove('on');
+    const card = document.getElementById('debrief-card');
+    card.classList.toggle('alarm', !iWonRound);
+    document.getElementById('debrief-title').textContent = iWonRound ? 'CHIẾN THẮNG' : 'TỬ VONG';
+    document.getElementById('debrief-sub').textContent = iWonRound
+      ? (this.mode === 'coop' ? 'Đội Breacher đã hạ gục Boss Harbormaster tại Berth 09.' : 'Bạn đã sống sót và đánh bại đối thủ trên bàn cò quay.')
+      : 'Tín hiệu sinh tồn đã tắt tại Cầu Cảng 09.';
+
+    document.getElementById('st-shots').textContent = this.stats.shots;
+    document.getElementById('st-lives').textContent = this.stats.lives;
+    document.getElementById('st-dmg').textContent = this.stats.dmg;
+    document.getElementById('st-rounds').textContent = this.stats.rounds;
+    document.getElementById('btn-double-nothing').style.display = (iWonRound && this.mode === 'solo') ? '' : 'none';
+    this.setScreen('debrief');
+  }
+
+  /* ---- Smart Harbormaster AI ---- */
+  async checkBotTurn() {
+    if (!this.isHost() || !this.state || this.state.phase !== 'playing' || this.busy) return;
+    const cur = this.getCurrentSeat();
+    if (!cur || !cur.isBot || cur.hp <= 0) return;
+
+    await sleep(900);
+    if (!this.state || this.state.phase !== 'playing' || this.busy) return;
+
+    const liveLeft = this.state.shells.filter(s => s === 'live').length;
+    const blankLeft = this.state.shells.length - liveLeft;
+    const targets = this.state.seats.filter(s => s.team !== cur.team && s.hp > 0);
+    if (!targets.length) return;
+    const pickTarget = targets[Math.floor(Math.random() * targets.length)];
+
+    // AI item logic
+    const medIdx = cur.items.indexOf('med');
+    if (medIdx >= 0 && cur.hp < cur.maxHp) {
+      return this.executeAction({ type: 'item', actorId: cur.id, itemIndex: medIdx, targetId: cur.id });
+    }
+    const glassIdx = cur.items.indexOf('glass');
+    if (glassIdx >= 0 && !this.state.knownShell && liveLeft > 0 && blankLeft > 0) {
+      return this.executeAction({ type: 'item', actorId: cur.id, itemIndex: glassIdx });
+    }
+    const sawIdx = cur.items.indexOf('saw');
+    if (sawIdx >= 0 && !cur.sawed && (this.state.knownShell === 'live' || liveLeft > blankLeft)) {
+      return this.executeAction({ type: 'item', actorId: cur.id, itemIndex: sawIdx });
+    }
+    const beerIdx = cur.items.indexOf('beer');
+    if (beerIdx >= 0 && this.state.knownShell === 'blank') {
+      return this.executeAction({ type: 'item', actorId: cur.id, itemIndex: beerIdx });
+    }
+    const cuffIdx = cur.items.indexOf('cuffs');
+    if (cuffIdx >= 0 && !pickTarget.cuffed) {
+      return this.executeAction({ type: 'item', actorId: cur.id, itemIndex: cuffIdx, targetId: pickTarget.id });
+    }
+
+    // Decide target: shoot self if blank is known or blank > live
+    const shootSelf = this.state.knownShell === 'blank' || (this.state.knownShell !== 'live' && blankLeft > liveLeft);
+    this.executeAction({
+      type: 'shoot',
+      actorId: cur.id,
+      targetId: shootSelf ? cur.id : pickTarget.id
+    });
+  }
+
+  /* ---- Player UI Prompts ---- */
+  promptShootTarget() {
+    if (!this.isMyTurn() || this.busy) return;
+    const enemies = this.state.seats.filter(s => s.id !== this.localId && s.hp > 0 && (this.mode !== 'coop' || s.isBot));
+    const opts = [
+      { label: 'BẮN BẢN THÂN (Đạn giả = Thêm lượt)', cls: 'self-btn', onClick: () => this.dispatchAction({ type: 'shoot', actorId: this.localId, targetId: this.localId }) }
+    ];
+    enemies.forEach(e => {
+      opts.push({ label: `BẮN ${e.name} (${e.hp} HP)`, cls: 'opp-btn', onClick: () => this.dispatchAction({ type: 'shoot', actorId: this.localId, targetId: e.id }) });
+    });
+    this.openSubModal('KÉO CÒ', 'CHỌN MỤC TIÊU BẮN', 'Hãy cân nhắc tỷ lệ Đạn Thật / Đạn Giả còn lại.', opts);
+  }
+
+  triggerUseItem(idx) {
+    if (!this.isMyTurn() || this.busy) return;
+    const me = this.getSeat(this.localId);
+    const itemType = me.items[idx];
+    if (!itemType) return;
+
+    if (itemType === 'cuffs') {
+      const targets = this.state.seats.filter(s => s.id !== this.localId && s.hp > 0 && !s.cuffed && (this.mode !== 'coop' || s.isBot));
+      if (!targets.length) return this.showComms('CÒNG TAY', 'Không có mục tiêu hợp lệ để còng.', 2.2);
+      if (targets.length === 1) return this.dispatchAction({ type: 'item', actorId: this.localId, itemIndex: idx, targetId: targets[0].id });
+      this.openSubModal('CÒNG TAY', 'CHỌN ĐỐI THỦ BỊ CÒNG', '', targets.map(t => ({
+        label: t.name, onClick: () => this.dispatchAction({ type: 'item', actorId: this.localId, itemIndex: idx, targetId: t.id })
+      })));
+    } else if (itemType === 'med' && this.mode === 'coop') {
+      const allies = this.state.seats.filter(s => s.team === me.team && s.hp < s.maxHp);
+      if (!allies.length) return this.showComms('MED-STIM', 'Máu của bạn và đồng đội đã đầy.', 2.2);
+      if (allies.length === 1) return this.dispatchAction({ type: 'item', actorId: this.localId, itemIndex: idx, targetId: allies[0].id });
+      this.openSubModal('MED-STIM', 'CHỌN NGƯỜI HỒI MÁU / HỒI SINH', '', allies.map(a => ({
+        label: `${a.name} (${a.hp}/${a.maxHp} HP)${a.hp <= 0 ? ' [HỒI SINH]' : ''}`,
+        onClick: () => this.dispatchAction({ type: 'item', actorId: this.localId, itemIndex: idx, targetId: a.id })
+      })));
+    } else if (itemType === 'adrenaline') {
+      const targets = this.state.seats.filter(s => s.id !== this.localId && s.items.length > 0);
+      if (!targets.length) return this.showComms('ADRENALINE', 'Đối thủ không có vật phẩm nào để cướp.', 2.2);
+      const t = targets[0];
+      this.openSubModal('ADRENALINE', `CƯỚP VẬT PHẨM CỦA ${t.name}`, 'Chọn 1 vật phẩm để sử dụng ngay lập tức:', t.items.map((it, si) => ({
+        label: `${ITEMS[it].icon} ${ITEMS[it].name}`,
+        onClick: () => this.dispatchAction({ type: 'item', actorId: this.localId, itemIndex: idx, targetId: t.id, stolenIndex: si })
+      })));
+    } else {
+      this.dispatchAction({ type: 'item', actorId: this.localId, itemIndex: idx, targetId: this.localId });
+    }
+  }
+
+  /* ---- HUD Refresh ---- */
+  refreshHUD() {
+    if (!this.state) return;
+    const modeNames = { solo: 'SOLO', coop: 'CO-OP', pvp: 'PVP ONLINE', local: 'LOCAL 2P' };
+    document.getElementById('hud-mode').textContent = modeNames[this.mode] || 'SOLO';
+    document.getElementById('hud-round').textContent = `${this.state.round}/${this.state.maxRounds}`;
+
+    const cur = this.getCurrentSeat();
+    document.getElementById('hud-saw-badge').style.display = cur && cur.sawed ? '' : 'none';
+
+    // Shell pips
+    const shEl = document.getElementById('hud-shells');
+    shEl.innerHTML = `<span style="margin-right:4px;">BĂNG ĐẠN (${this.state.shells.length}):</span>`;
+    for (let i = 0; i < this.state.shells.length; i++) {
+      shEl.innerHTML += '<i class="sh-pip"></i>';
+    }
+
+    // Seats
+    const seatsEl = document.getElementById('hud-seats');
+    seatsEl.innerHTML = '';
+    this.state.seats.forEach((s, idx) => {
+      const plate = document.createElement('div');
+      plate.className = 'seat-plate'
+        + (idx === this.state.turnIndex ? ' active-turn' : '')
+        + (s.hp <= 0 ? ' dead' : '')
+        + (s.hp === 1 ? ' crit' : '');
+      let pips = '';
+      for (let p = 0; p < s.maxHp; p++) pips += `<i class="${p < s.hp ? '' : 'off'}"></i>`;
+      plate.innerHTML = `
+        <div class="sp-head">
+          <span>${s.name}${s.id === this.localId ? ' (BẠN)' : ''}</span>
+          <span class="sp-badges">
+            ${s.cuffed ? '<span class="sp-badge cuff">CÒNG</span>' : ''}
+            ${s.sawed ? '<span class="sp-badge">2X</span>' : ''}
+          </span>
+        </div>
+        <div class="sp-hp">${pips}</div>
+      `;
+      seatsEl.appendChild(plate);
+    });
+
+    // Co-op Pings visibility
+    document.getElementById('hud-pings').style.display = this.mode === 'coop' ? 'flex' : 'none';
+
+    // Items & Actions
+    const me = this.getSeat(this.localId);
+    const myTurn = this.isMyTurn() && !this.busy;
+
+    const itemBar = document.getElementById('hud-items');
+    itemBar.innerHTML = '';
+    if (me) {
+      me.items.forEach((it, idx) => {
+        const b = document.createElement('button');
+        b.className = 'item-btn';
+        b.disabled = !myTurn;
+        b.title = ITEMS[it].desc;
+        b.innerHTML = `<span class="ic">${ITEMS[it].icon}</span><span>${ITEMS[it].name}</span>`;
+        b.onclick = () => { SFX.uiClick(); this.triggerUseItem(idx); };
+        itemBar.appendChild(b);
+      });
+    }
+
+    const actBar = document.getElementById('hud-actions');
+    actBar.innerHTML = '';
+    if (myTurn) {
+      const bSelf = document.createElement('button');
+      bSelf.className = 'btn self-btn';
+      bSelf.textContent = 'BẮN BẢN THÂN';
+      bSelf.onclick = () => { SFX.uiClick(); this.dispatchAction({ type: 'shoot', actorId: this.localId, targetId: this.localId }); };
+      actBar.appendChild(bSelf);
+
+      const enemies = this.state.seats.filter(s => s.id !== this.localId && s.hp > 0 && (this.mode !== 'coop' || s.isBot));
+      enemies.forEach(e => {
+        const bOpp = document.createElement('button');
+        bOpp.className = 'btn opp-btn';
+        bOpp.textContent = `BẮN ${e.name}`;
+        bOpp.onclick = () => { SFX.uiClick(); this.dispatchAction({ type: 'shoot', actorId: this.localId, targetId: e.id }); };
+        actBar.appendChild(bOpp);
+      });
+    } else if (cur) {
+      const wait = document.createElement('button');
+      wait.className = 'btn';
+      wait.disabled = true;
+      wait.textContent = `ĐANG ĐỢI LƯỢT CỦA ${cur.name}...`;
+      actBar.appendChild(wait);
+    }
+
+    // Update 3D Table Items & CRT
+    const opp = this.state.seats.find(s => s.id !== this.localId);
+    this.scene3d.renderTrayItems(me, opp);
+    this.scene3d.updateCRT(this.state.seats, this.state.round, this.state.maxRounds, this.state.shells.length);
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  new GameApp();
+});
+</script>
+</body>
+</html>
